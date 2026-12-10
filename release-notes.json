@@ -3,14 +3,14 @@
   "items": [
     {
       "id": "742cfec492b29b233e05491a0366aa37591f5d48",
-      "publishedAt": "2026-12-10T17:43:48+01:00",
+      "publishedAt": "2026-12-10T17:51:04+01:00",
       "title": {
         "de": "RFL-APP 1.4.6",
         "en": "RFL-APP 1.4.6"
       },
       "body": {
-        "de": "🔴 Neues RFL-Logo in der ganzen App\n📱 Neues App-Symbol ohne schwarze Balken",
-        "en": "🔴 New RFL logo throughout the app\n📱 New app icon without black bars"
+        "de": "🔴 Neues RFL-Logo in der ganzen App\n📱 Neues RFL-Symbol für den Startbildschirm. Der Abruf des Symbols wurde für bestehende Installationen korrigiert.",
+        "en": "🔴 New RFL logo throughout the app\n📱 New RFL Home Screen icon. Existing installations can fetch the updated icon through the original manifest address."
       },
       "action": "notifications"
     },

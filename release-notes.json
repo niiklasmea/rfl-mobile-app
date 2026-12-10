@@ -2,6 +2,19 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "742cfec492b29b233e05491a0366aa37591f5d48",
+      "publishedAt": "2026-12-10T17:41:53+01:00",
+      "title": {
+        "de": "RFL-APP 1.4.5",
+        "en": "RFL-APP 1.4.5"
+      },
+      "body": {
+        "de": "🔴 Neues RFL-Logo in der ganzen App\n📱 Neues App-Symbol ohne schwarze Balken",
+        "en": "🔴 New RFL logo throughout the app\n📱 New app icon without black bars"
+      },
+      "action": "home"
+    },
+    {
       "id": "rfl-1.4.0-2026-11-13",
       "publishedAt": "2026-11-13T19:18:17+01:00",
       "title": {

@@ -18,5 +18,21 @@
       "en": "✨ Cleaner League & Help · 5 fair-play rules\n📸 Improved founder profile\n⚙️ Settings open without the keyboard\n🔔 Background notifications & phone connection repair\n🔢 Version numbering: .9 rolls into the next series\n🏎️ Intro without starting lights"
     },
     "action": "notifications"
+  },
+  {
+    "id": "742cfec492b29b233e05491a0366aa37591f5d48",
+    "versions": [
+      "1.4.5",
+      "1.4.6"
+    ],
+    "title": {
+      "de": "RFL-APP 1.4.6",
+      "en": "RFL-APP 1.4.6"
+    },
+    "body": {
+      "de": "🔴 Neues RFL-Logo in der ganzen App\n📱 Neues App-Symbol ohne schwarze Balken",
+      "en": "🔴 New RFL logo throughout the app\n📱 New app icon without black bars"
+    },
+    "action": "notifications"
   }
 ]

@@ -6,14 +6,17 @@ function Export-Resize([string]$Source, [string]$Destination, [int]$Width, [int]
     $rflInput = [System.Drawing.Bitmap]::new((Join-Path $rflRoot $Source))
     $rflOutput = [System.Drawing.Bitmap]::new($Width, $Height, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $rflGraphics = [System.Drawing.Graphics]::FromImage($rflOutput)
+    $rflAttributes = [System.Drawing.Imaging.ImageAttributes]::new()
     try {
         $rflGraphics.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceCopy
         $rflGraphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
         $rflGraphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
         if ($Crop.Width -eq 0) { $Crop = [System.Drawing.Rectangle]::new(0,0,$rflInput.Width,$rflInput.Height) }
-        $rflGraphics.DrawImage($rflInput,[System.Drawing.Rectangle]::new(0,0,$Width,$Height),$Crop,[System.Drawing.GraphicsUnit]::Pixel)
+        # Mirror edge sampling so opaque square icons cannot acquire a transparent one-pixel rim.
+        $rflAttributes.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)
+        $rflGraphics.DrawImage($rflInput,[System.Drawing.Rectangle]::new(0,0,$Width,$Height),$Crop.X,$Crop.Y,$Crop.Width,$Crop.Height,[System.Drawing.GraphicsUnit]::Pixel,$rflAttributes)
         $rflOutput.Save((Join-Path $rflRoot $Destination),[System.Drawing.Imaging.ImageFormat]::Png)
-    } finally { $rflGraphics.Dispose(); $rflOutput.Dispose(); $rflInput.Dispose() }
+    } finally { $rflAttributes.Dispose(); $rflGraphics.Dispose(); $rflOutput.Dispose(); $rflInput.Dispose() }
 }
 $rflWhole = [System.Drawing.Rectangle]::Empty
 # Export the generated transparent master with its outer whitespace trimmed.

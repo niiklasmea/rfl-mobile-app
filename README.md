@@ -2,6 +2,10 @@
 
 Die RFL-APP ist für Windows-PCs als eigenes Windows-Programm und für Smartphones als installierbare Web-App verfügbar.
 
+## Branding (1.4.5)
+
+The December 10, 2026 branding uses the new red RFL mark from the supplied Starting Soon reference, without the Season 4 subtitle. Transparent, square social, Android maskable and wide banner masters are in branding/. `scripts/export-brand-assets.ps1` exports the web logos, square edge-to-edge home-screen icons and Windows ICO; pass `-ExportDirectory` to export the user-facing PNG/JPG deliverables. Original user source files are retained. The app header, footer, gate, intro and F1 car use the same transparent mark. Date-named icon URLs and a revised manifest URL avoid the previous cached letterboxed icon; app identity, scope and start URL are retained. Old asset URLs also contain the new artwork during migration.
+
 ## Installieren
 
 - **Windows-PC:** [Windows-Installer herunterladen](https://github.com/niiklasmea/rfl-mobile-app/releases/latest/download/RFL-APP-Setup-1.3.8.exe), anschließend die heruntergeladene `.exe` öffnen und den Installationsordner auswählen.

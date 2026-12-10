@@ -1,0 +1,15 @@
+Built-in image generation and editing; source: user-provided RFL STARTING SOON.png, LOGO-SOCIAL.jpg and BANNER-SOCIAL.jpg.
+User correction: RFL only, without Season 4.
+
+RFL_LOGO.png
+Use case: precise-object-edit. Make a clean transparent PNG logo containing ONLY the new RED RFL mark from the center of the reference. REMOVE the white Season 4 completely and reconstruct the obscured red letters. Do not include any other text, no starting soon, no season label, no background. Precisely retain the reference unique RFL letter shapes: the R has rounded cap and slit-shaped upper counter, F has tapered slit, L has rounded bottom bend, all slanted racing letterforms. Flat saturated bright red fill, clean smooth edges, no glow, no shadow, no distressed texture, no speckling. Tight wide canvas, transparent alpha all around the three red letters.
+
+LOGO-SOCIAL.jpg
+Edit the square RFL social graphic, replacing ONLY its old red RFL lettering with the exact NEW red RFL symbol in the transparent master. Preserve the dark charcoal diagonal layered stripe background extending all the way to ALL FOUR square canvas edges. Place new logo centered horizontally and vertically, about 84% of canvas width. Sharp saturated red, subtle restrained red edge glow. Exact text only RFL. No Season 4 or other text. Finished 1:1 square image, full bleed edge-to-edge background, no letterboxing, no empty solid black bars above/below, no rounded corners, no frame.
+
+BANNER-SOCIAL.jpg
+Edit the wide social banner. Replace its old RFL logo AND gold Season 9 writing with ONLY the NEW red RFL symbol from the transparent master. Preserve the existing dark layered diagonal motorsport background and framing, including subtle helmet and tyre marks. Center the red symbol in the banner, approximately the same center position and 45% of total banner width. Exact text RFL only. No Season 4, no Season 9, no any subtitle, no STARTING SOON. Finished wide banner, background fills entire canvas, no frame or blank bars.
+
+Android maskable icon
+Edit the square RFL app icon for Android maskable use: keep precisely the red RFL symbol and the existing dark diagonal striped background. Scale ONLY the RFL symbol down a little so it is 72% of canvas width and centered exactly x50% y50%, entirety within central safe circle of diameter80% canvas. The striped background must extend fully to all four edges, seamlessly, no blank horizontal letterbox bars, no inset frame, no rounded rectangle, no empty border. Exact text only RFL, no season text. Output 1:1 square.
+Export: scripts/export-brand-assets.ps1 performs size/format conversion and trimming.

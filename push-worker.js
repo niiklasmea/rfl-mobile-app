@@ -5,8 +5,8 @@ self.addEventListener('push',event=>{
   const action=allowed.includes(data.action)?data.action:'notifications';
   event.waitUntil(self.registration.showNotification(String(data.title||'RFL-APP').slice(0,120),{
     body:String(data.body||'Neue Nachricht in der RFL-APP.').slice(0,400),
-    icon:new URL('./icons/icon-192.png',self.registration.scope).href,
-    badge:new URL('./icons/icon-192.png',self.registration.scope).href,
+    icon:new URL('./icons/rfl-20261210-192.png',self.registration.scope).href,
+    badge:new URL('./icons/rfl-20261210-192.png',self.registration.scope).href,
     tag:String(data.id||'rfl-notification').slice(0,120),
     data:{action},
     renotify:false

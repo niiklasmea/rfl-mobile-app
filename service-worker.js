@@ -1,5 +1,5 @@
 importScripts('./push-worker.js');
-const CACHE_NAME = "rfl-f1-league-v18";
+const CACHE_NAME = "rfl-f1-league-brand-20261210";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -10,7 +10,7 @@ const APP_FILES = [
   "./startup.js",
   "./intro.css",
   "./help.js",
-  "./assets/rfl-intro-logo.png",
+  "./assets/rfl-mark-20261210.png",
   "./trailer-player.js",
   "./assets/rfl-s4-2027-poster-05b8286fed.jpg",
   "./ui-fixes.css",
@@ -19,12 +19,12 @@ const APP_FILES = [
   "./app-updates.js",
   "./profile-crop.js",
   "./profile-crop.css",
-  "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-512-maskable.png",
-  "./icons/apple-touch-icon.png",
-  "./assets/rfl-logo.png",
+  "./manifest.webmanifest?brand=20261210",
+  "./icons/rfl-20261210-192.png",
+  "./icons/rfl-20261210-512.png",
+  "./icons/rfl-20261210-maskable.png",
+  "./icons/rfl-20261210-apple.png",
+  "./assets/rfl-mark-20261210.png",
   "./assets/rfl-discord-avatar-v2.jpg"
 ];
 

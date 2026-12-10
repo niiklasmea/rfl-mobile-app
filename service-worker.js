@@ -1,5 +1,5 @@
 importScripts('./push-worker.js');
-const CACHE_NAME = "rfl-f1-league-brand-20261210";
+const CACHE_NAME = "rfl-f1-league-brand-20261210-launcher";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -19,12 +19,11 @@ const APP_FILES = [
   "./app-updates.js",
   "./profile-crop.js",
   "./profile-crop.css",
-  "./manifest.webmanifest?brand=20261210",
+  "./manifest.webmanifest",
   "./icons/rfl-20261210-192.png",
   "./icons/rfl-20261210-512.png",
   "./icons/rfl-20261210-maskable.png",
   "./icons/rfl-20261210-apple.png",
-  "./assets/rfl-mark-20261210.png",
   "./assets/rfl-discord-avatar-v2.jpg"
 ];
 
@@ -53,6 +52,21 @@ self.addEventListener("fetch", (event) => {
   // Let the browser handle video byte ranges; do not put a 206 response in CacheStorage.
   // Films load only when Play is pressed, keeping startup light on mobile data.
   if (url.pathname.endsWith(".mp4")) return;
+
+  // Keep the install manifest at its original URL and revalidate it for Chrome's
+  // launcher update checks. Offline, the current app cache supplies a copy.
+  const manifestUrl = new URL("./manifest.webmanifest", self.registration.scope);
+  if (url.pathname === manifestUrl.pathname) {
+    event.respondWith((async () => {
+      try {
+        return await fetch(request, { cache: "no-cache" });
+      } catch {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match(manifestUrl.href)) || Response.error();
+      }
+    })());
+    return;
+  }
 
   if (url.pathname.endsWith("/release-notes.json")) {
     event.respondWith((async () => {

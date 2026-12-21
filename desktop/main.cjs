@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, shell, ipcMain, dialog, Tray, Menu } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("node:path");
 const fs = require("node:fs/promises");
@@ -22,6 +22,46 @@ const siteUrlPrefix = pathToFileURL(siteDirectory).href + "/";
 
 let mainWindow = null;
 let updateDialogOpen = false;
+let closeToTray = false;
+let tray = null;
+let quitting = false;
+
+function clearTray() {
+  tray?.destroy();
+  tray = null;
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  clearTray();
+}
+
+function hideToTray(event) {
+  if (!closeToTray || quitting || process.platform !== "win32") return;
+  try {
+    if (!tray) {
+      tray = new Tray(path.join(__dirname, "assets", "icon.ico"));
+      tray.setToolTip("RFL-APP");
+      tray.on("click", showMainWindow);
+      tray.setContextMenu(Menu.buildFromTemplate([
+        { label: "RFL-APP öffnen", click: showMainWindow },
+        { type: "separator" },
+        { label: "Beenden", click: () => app.quit() }
+      ]));
+    }
+    mainWindow.hide();
+    event.preventDefault();
+  } catch (error) {
+    clearTray();
+    console.error("RFL-APP tray unavailable", error);
+  }
+}
+
+app.on("before-quit", () => { quitting = true; });
+app.on("will-quit", clearTray);
 
 function startUpdateChecks() {
   if (!app.isPackaged) return;
@@ -50,7 +90,10 @@ function startUpdateChecks() {
       const result = mainWindow && !mainWindow.isDestroyed()
         ? await dialog.showMessageBox(mainWindow, options)
         : await dialog.showMessageBox(options);
-      if (result.response === 0) autoUpdater.quitAndInstall();
+      if (result.response === 0) {
+        quitting = true;
+        autoUpdater.quitAndInstall();
+      }
     } finally {
       updateDialogOpen = false;
     }
@@ -125,7 +168,10 @@ function createWindow(startMinimized = false) {
     }
   });
 
+  mainWindow.on("query-session-end", () => { quitting = true; });
+  mainWindow.on("close", hideToTray);
   mainWindow.on("closed", () => {
+    clearTray();
     mainWindow = null;
   });
 
@@ -167,24 +213,25 @@ ipcMain.handle("minimize-start:get", async () => {
   return preferences.minimizeOnStart === true;
 });
 
-ipcMain.handle("minimize-start:set", async (_event, enabled) => {
+ipcMain.handle("close-to-tray:get", () => closeToTray);
+
+ipcMain.handle("minimize-start:set", async (_event, enabled, background) => {
   const preferences = await readPreferences();
   preferences.minimizeOnStart = Boolean(enabled);
+  if (typeof background === "boolean") preferences.closeToTray = background;
   await fs.mkdir(app.getPath("userData"), { recursive: true });
   await fs.writeFile(preferencesPath(), JSON.stringify(preferences, null, 2), "utf8");
+  closeToTray = preferences.closeToTray === true;
+  if (!closeToTray && tray) showMainWindow();
   return preferences.minimizeOnStart;
 });
 
 // Zweiter Start: vorhandenes Fenster nach vorne holen
-app.on("second-instance", () => {
-  if (mainWindow) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  }
-});
+app.on("second-instance", showMainWindow);
 
 app.whenReady().then(async () => {
   const preferences = await readPreferences();
+  closeToTray = preferences.closeToTray === true;
   createWindow(preferences.minimizeOnStart === true);
   startUpdateChecks();
 });

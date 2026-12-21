@@ -7,6 +7,11 @@
 
 [hidden] { display: none !important; }
 
+@media (max-width: 344px) {
+  .race-info strong { font-size: 14px; }
+  .race-info .flag-after { display: none; }
+}
+
 .bar {
   height: auto;
   min-height: calc(72px + var(--safe-top));

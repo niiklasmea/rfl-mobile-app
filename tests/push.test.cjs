@@ -20,6 +20,18 @@ function fixture({ios=false,standalone=false,denied=false,granted=false,saveErro
   window.RflPush.init({async rpc(name,args){calls.push({name,args});if(name===hangRpc)return new Promise(()=>{});if(name==='rfl_push_public_key')return{data:'BA',error:null};if(name==='rfl_push_save'){if(saveError)return{error:Error('offline')};saved={news:args.p_news,friends:args.p_friends};}if(name==='rfl_push_remove'){if(removeError)return{error:Error('offline')};saved=null;}return{data:name==='rfl_push_status'?saved:null,error:null};}});
   return{window,node,calls,storage,get counts(){return{permissions,subscriptions,removed,resets,reloads};}};
 }
+test('Windows removes phone settings and skips mobile push setup',()=>{
+  const window={appSettings:{}};
+  let removed=false;
+  const document={getElementById(id){
+    assert.equal(id,'pushSettings');
+    return {remove(){removed=true;}};
+  }};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'push.js'),'utf8'),{window,document});
+  assert.equal(removed,true);
+  assert.equal(window.RflPush,undefined);
+});
+
 test('push asks permission only after a signed-in person taps Enable',async()=>{
   const f=fixture();assert.equal(f.node('pushToggle').disabled,true);assert.equal(f.counts.permissions,0);
   f.window.RflPush.setAccount({id:'a'});await flush();assert.equal(f.counts.permissions,0);

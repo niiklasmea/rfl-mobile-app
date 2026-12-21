@@ -6,7 +6,14 @@ const vm = require("node:vm");
 const { EventEmitter } = require("node:events");
 const source = fs.readFileSync(path.join(__dirname, "../desktop/main.cjs"), "utf8");
 
-async function launch(minimized) {
+async function launch(minimized, closeToTray=false) {
+  let tray, preferences = { minimizeOnStart: minimized, closeToTray };
+  class Tray extends EventEmitter {
+    constructor() { super(); tray = this; }
+    setToolTip() {}
+    setContextMenu(items) { this.items = items; }
+    destroy() { tray = null; }
+  }
   let window;
   let ready;
   const handlers = new Map();
@@ -18,6 +25,8 @@ async function launch(minimized) {
       this.webContents.setWindowOpenHandler = () => {};
     }
     show() { this.visible = true; }
+    hide() { this.visible = false; }
+    focus() { this.emit("focus"); }
     minimize() { this.minimized = true; }
     restore() { this.minimized = false; this.emit("restore"); }
     isVisible() { return this.visible; }
@@ -28,14 +37,51 @@ async function launch(minimized) {
   const app = new EventEmitter();
   Object.assign(app, { isPackaged: false, setAppUserModelId() {}, setPath() {}, getPath: () => "C:/qa", requestSingleInstanceLock: () => true, whenReady: () => ({ then(fn) { ready = fn(); } }) });
   const electron = { app, BrowserWindow: Window, shell: { openExternal() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, dialog: {} };
-  const nodeFs = { readFile: async () => JSON.stringify({ minimizeOnStart: minimized }) };
+  Object.assign(electron,{ Tray, Menu: { buildFromTemplate: items => items } });
+  app.quit = () => app.emit("before-quit");
+  const nodeFs = { readFile: async () => JSON.stringify(preferences), mkdir: async()=>{},
+    writeFile: async(_,data)=>{ preferences=JSON.parse(data); } };
   vm.runInNewContext(source, {
     require: id => id === "electron" ? electron : id === "electron-updater" ? { autoUpdater: {} } : id === "node:fs/promises" ? nodeFs : require(id),
     __dirname: path.join(__dirname, "../desktop"), process: { platform: "win32", execPath: "C:/qa/app.exe" }, console
   });
   await ready;
-  return { window, handlers };
+  return { window, handlers, app, get tray(){return tray;}, get preferences(){return preferences;},
+    close(){let prevented=false;window.emit("close",{preventDefault(){prevented=true;}});return prevented;} };
 }
+
+test("close to tray is opt-in and persists independently of minimized startup",async()=>{
+  const a=await launch(false);
+  a.window.emit("ready-to-show");
+  assert.equal(a.close(),false);
+  await a.handlers.get("minimize-start:set")({},false,true);
+  assert.deepEqual(a.preferences,{minimizeOnStart:false,closeToTray:true});
+  assert.equal(a.close(),true);
+  assert.equal(a.window.visible,false);
+  a.tray.emit("click");
+  assert.equal(a.window.visible,true);
+  assert.equal(a.tray,null);
+  await a.handlers.get("minimize-start:set")({},true,false);
+  assert.equal(a.close(),false);
+});
+
+test("second launch and tray menu restore the window, quit bypasses hiding",async()=>{
+  const a=await launch(true,true);
+  a.window.emit("ready-to-show");
+  assert.equal(a.handlers.get("close-to-tray:get")(),true);
+  assert.equal(a.close(),true);
+  a.app.emit("second-instance");
+  assert.equal(a.window.minimized,false);
+  assert.equal(a.window.visible,true);
+  a.close();
+  a.tray.items[0].click();
+  assert.equal(a.tray,null);
+  a.close();
+  a.tray.items[2].click();
+  assert.equal(a.close(),false);
+  a.app.emit("will-quit");
+  assert.equal(a.tray,null);
+});
 
 test("normal Windows launch signals the intro only when its window is shown", async () => {
   const { window, handlers } = await launch(false);

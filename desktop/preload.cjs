@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld("appSettings", {
   getAutostart: () => ipcRenderer.invoke("autostart:get"),
   setAutostart: (enabled) => ipcRenderer.invoke("autostart:set", enabled),
   getMinimizedStart: () => ipcRenderer.invoke("minimize-start:get"),
-  setMinimizedStart: (enabled) => ipcRenderer.invoke("minimize-start:set", enabled)
+  getCloseToTray: () => ipcRenderer.invoke("close-to-tray:get"),
+  setMinimizedStart: (enabled, background) => ipcRenderer.invoke("minimize-start:set", enabled, background)
 });

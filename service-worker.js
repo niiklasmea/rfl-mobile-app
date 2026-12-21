@@ -1,5 +1,5 @@
 importScripts('./push-worker.js');
-const CACHE_NAME = "rfl-f1-league-brand-20261210-launcher";
+const CACHE_NAME = "rfl-f1-league-calendar-4ae61c04f4";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -12,7 +12,7 @@ const APP_FILES = [
   "./help.js",
   "./assets/rfl-mark-20261210.png",
   "./trailer-player.js",
-  "./assets/rfl-s4-2027-poster-05b8286fed.jpg",
+  "./assets/rfl-s4-2027-poster-1ee4a81ccc.jpg",
   "./ui-fixes.css",
   "./release-notes.js",
   "./release-notes.json",

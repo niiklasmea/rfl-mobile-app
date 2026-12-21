@@ -1,6 +1,10 @@
 (() => {
   'use strict';
   const section=document.getElementById('pushSettings');
+  if (window.appSettings) {
+    section?.remove();
+    return;
+  }
   const toggle=document.getElementById('pushToggle');
   const status=document.getElementById('pushStatus');
   const options=document.getElementById('pushOptions');

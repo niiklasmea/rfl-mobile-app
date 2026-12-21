@@ -2,6 +2,19 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "rfl-1.4.8-calendar",
+      "publishedAt": "2026-12-21T13:50:07+01:00",
+      "title": {
+        "de": "RFL-APP 1.4.8",
+        "en": "RFL-APP 1.4.8"
+      },
+      "body": {
+        "de": "🏁 Belgien am 13.02. · Saudi-Arabien am 20.02. · Monaco entfällt\n🎬 Neuer Saisontrailer\n🖥️ Beim Schließen auf Wunsch im Hintergrund bleiben · Handy-Mitteilungen nur am Handy",
+        "en": "🏁 Belgium on 13 Feb · Saudi Arabia on 20 Feb · Monaco removed\n🎬 New season trailer\n🖥️ Choose to keep running after closing the window · Phone alerts only on mobile"
+      },
+      "action": "calendar"
+    },
+    {
       "id": "742cfec492b29b233e05491a0366aa37591f5d48",
       "publishedAt": "2026-12-10T17:51:04+01:00",
       "title": {

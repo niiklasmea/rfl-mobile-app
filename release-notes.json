@@ -2,6 +2,19 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "rfl-1.5.0-notifications",
+      "publishedAt": "2026-12-22T17:24:17+01:00",
+      "title": {
+        "de": "RFL-APP 1.5.0",
+        "en": "RFL-APP 1.5.0"
+      },
+      "body": {
+        "de": "👤 Registrieren und anmelden mit Benutzername und Passwort – ohne E-Mail.\n🔑 Bewahre deinen Wiederherstellungscode sicher auf.\n🔔 Tippe auf die Glocke und aktiviere Handy-Mitteilungen. Die App repariert fehlende Verbindungen automatisch.\n📢 Updates gibt’s jetzt auch auf Discord.",
+        "en": "👤 Sign up and sign in with a username and password. No email needed!\n🔑 Keep your private recovery code safe.\n🔔 Tap the bell to enable phone alerts. The app now reconnects automatically if registration is lost.\n📢 Get release news right here on Discord!"
+      },
+      "action": "friends"
+    },
+    {
       "id": "rfl-1.4.9-account",
       "publishedAt": "2026-12-22T12:44:27+01:00",
       "title": {
@@ -63,19 +76,6 @@
       "body": {
         "de": "🏎️ Neues Intro mit Startampel, Funken und Lichtspuren\n✨ Große Logo-Enthüllung · weicher Übergang in die App",
         "en": "🏎️ New intro with starting lights, sparks and speed trails\n✨ Bold logo reveal · smooth transition into the app"
-      },
-      "action": "home"
-    },
-    {
-      "id": "5b7f185c4ca323590f0bd0e2191b15ac9ebd6af2",
-      "publishedAt": "2026-11-12T19:18:29+01:00",
-      "title": {
-        "de": "RFL-APP 1.3.13",
-        "en": "RFL-APP 1.3.13"
-      },
-      "body": {
-        "de": "🎬 Neuer Rennkalender-Trailer als Video mit Ton\n🏎️ Kürzeres, flüssigeres Start-Intro",
-        "en": "🎬 New race calendar video trailer with sound\n🏎️ Shorter, smoother startup intro"
       },
       "action": "home"
     }

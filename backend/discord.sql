@@ -16,6 +16,7 @@ create table if not exists public.rfl_discord_outbox (
   state text not null default 'pending',
   message_id text
 );
+alter table public.rfl_discord_outbox add column if not exists mentioned_everyone boolean;
 alter table public.rfl_discord_outbox enable row level security;
 revoke all on public.rfl_discord_outbox from public,anon,authenticated;
 grant select,insert,update on public.rfl_discord_outbox to service_role;

@@ -28,3 +28,8 @@ self.addEventListener('notificationclick',event=>{
     await self.clients.openWindow(url.href);
   })());
 });
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(tabs=>{
+    for(const tab of tabs)if(tab.url.startsWith(self.registration.scope))tab.postMessage({type:'rfl:push-sync'});
+  }));
+});

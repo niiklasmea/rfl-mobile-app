@@ -29,13 +29,13 @@ The username-availability RPC is defined in `backend/username-availability.sql`.
 
 Run `node --test tests/*.test.cjs` for startup and news regression checks. Account UI scenarios should be exercised against an isolated mock backend, without changing real users' passwords or sending test emails to users.
 
-## Accounts and Discord (1.4.9)
+## Accounts and Discord (1.5.0)
 
 The app uses the rfl-account function for username and password sign-in. Existing profiles keep their original Auth IDs. New profiles use random non-routable internal addresses. The sign-up, login and recovery forms no longer use SMTP. The profile username, not the display name, is the login name. Store the recovery code privately. Using the code replaces it, and losing it while signed out with no password prevents self-service recovery. The friendship code cannot reset a password. Already signed-in users can create a code with their current password under Friends.
 
 Apply backend/account.sql and deploy backend/rfl-account/index.ts. The function checks passwords through Auth, validates sessions for private actions and restricts recovery RPCs to the service role. No service credentials belong in the app.
 
-Apply backend/discord.sql after the push setup. Configure one guild and channel in rfl_discord_target and store the bot token only as an Edge Function secret (RFL_DISCORD_BOT_TOKEN or the project alias RFL-APP). Deploy backend/rfl-discord/index.ts. Both functions handle their own authentication. New public feed items trigger the outbox through rfl_push_news. The dispatcher checks the destination and sends the German title and body without mentions. No Discord Gateway connection is needed. Inspect rfl_discord_outbox for delivery status. Check the channel before retrying ambiguous deliveries.
+Apply backend/discord.sql after the push setup. Configure one guild and channel in rfl_discord_target and store the bot token only as an Edge Function secret (RFL_DISCORD_BOT_TOKEN or the project alias RFL-APP). Deploy backend/rfl-discord/index.ts. Both functions handle their own authentication. New public feed items trigger the outbox through rfl_push_news. The dispatcher checks the destination and sends the English bell text with a single @everyone mention and the version heading. Give the bot permission to mention everyone in the release channel. Deploy rfl-presence with worker authentication and apply backend/presence.sql to keep the separate Gateway session online. Monitor state, last_seen and resumes in rfl_bot_presence. Phone alerts automatically restore a missing registration only after an explicit opt-in on the same device and account. Inspect rfl_discord_outbox for delivery status. Check the channel before retrying ambiguous deliveries.
 
 
 ## Web Push (1.3.11)

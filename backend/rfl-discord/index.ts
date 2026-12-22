@@ -15,15 +15,18 @@ async function buildPost(job){
   if(data.schemaVersion!==1||!Array.isArray(data.items)) throw Error('feed');
   const item=data.items.find(entry=>entry.id===job.news_id);
   if(!item) throw Error('not available yet');
-  const title=item.title?.de,body=item.body?.de;
+  const title=item.title?.en,body=item.body?.en;
   if(typeof title!=='string'||typeof body!=='string'||!title.trim()||!body.trim()||
      !Number.isFinite(Date.parse(item.publishedAt))||Date.parse(item.publishedAt)<Date.parse(job.queued_at)-172800000)
     return null;
-  const content=title+'\n'+body;
+  const version=title.match(/\b\d+\.\d+\.\d+\b/)?.[0];
+  const heading=version?'🏁 **RFL-APP  ·  VERSION '+version+'** 🏁':title;
+  const lines=body.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const content=['# @everyone',...[heading,...lines].map(line=>'# '+line.replace(/@(everyone|here)/gi,'@\u200b$1'))].join('\n');
   if(content.length>2000) return null;
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(job.news_id));
   const nonce=Array.from(new Uint8Array(hash).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
-  return {content,allowed_mentions:{parse:[]},nonce,enforce_nonce:true};
+  return {content,allowed_mentions:{parse:['everyone']},nonce,enforce_nonce:true};
 }
 Deno.serve(async req=>{
   if(req.method!=='POST'||!req.headers.get('x-rfl-worker')) return response(401);
@@ -42,6 +45,22 @@ Deno.serve(async req=>{
       const target=await res.json();
       if(target.id!==channel||target.guild_id!==guild||![0,5].includes(target.type)) return response(422);
       if(req.headers.get('x-rfl-check')==='channel') return response(204);
+    }
+    const updateId=req.headers.get('x-rfl-edit');
+    if(updateId){
+      const job=check(await db.from('rfl_discord_outbox').select('news_id,message_id,queued_at')
+        .eq('news_id',updateId).eq('state','sent').single());
+      if(!snowflake(job?.message_id))return response(404);
+      const post=await buildPost(job);
+      if(!post)return response(422);
+      const res=await fetch(api+'/messages/'+job.message_id,{method:'PATCH',headers,redirect:'error',
+        signal:AbortSignal.timeout(10000),body:JSON.stringify({content:post.content,allowed_mentions:post.allowed_mentions})});
+      if(!res.ok){
+        const err=await res.json().catch(()=>({}));
+        return new Response(JSON.stringify({discord_error:Number(err.code)||0}),{status:res.status});
+      }
+      const edited=await res.json();
+      return response(edited.id===job.message_id&&edited.channel_id===channel&&edited.content===post.content?204:502);
     }
     const [job]=check(await db.rpc('rfl_discord_claim'));
     if(!job) return response(204);
@@ -70,7 +89,7 @@ Deno.serve(async req=>{
     if(!snowflake(result.id)||result.channel_id!==channel){
       await patch(job,{state:'check_delivery'});return response(502);
     }
-    await patch(job,{state:'sent',message_id:result.id});
+    await patch(job,{state:'sent',message_id:result.id,mentioned_everyone:result.mention_everyone===true});
     return response(204);
   }catch{return response(503);}
 });

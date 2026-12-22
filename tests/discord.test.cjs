@@ -28,13 +28,13 @@ function setup({target='111111111111111111',response=200,queued=true}={}){
   return {calls,updates,run:(token='scheduler',check='')=>handler(new Request('https://example.test',{method:'POST',
     headers:{'x-rfl-worker':token,'x-rfl-check':check}}))};
 }
-test('Discord uses the exact German bell entry, without mentions, with a stable delivery ID',async()=>{
+test('Discord uses English bell text, one everyone mention and large headings, with a stable delivery ID',async()=>{
   const a=setup(),b=setup();
   assert.equal((await a.run()).status,204);
   await b.run();
   assert.equal(a.calls.length,1);
-  assert.equal(a.calls[0].content,news.title.de+'\n'+news.body.de);
-  assert.equal(a.calls[0].allowed_mentions.parse.length,0);
+  assert.equal(a.calls[0].content,['# @everyone','# 🏁 **RFL-APP  ·  VERSION '+news.versions[0]+'** 🏁',...news.body.en.split('\n').map(line=>'# '+line)].join('\n'));
+  assert.equal(a.calls[0].allowed_mentions.parse.join(','),'everyone');
   assert.equal(a.calls[0].nonce,b.calls[0].nonce);
   assert.equal(a.calls[0].enforce_nonce,true);
   assert.equal(a.updates[0].state,'sent');

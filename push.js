@@ -30,6 +30,7 @@
     const {data,error}=await timed(request,12000,()=>abort.abort());if(error)throw error;return data;
   }
   function render(){
+    updatePrompts();
     const labels={pushTitle:['Handy-Benachrichtigungen','Phone notifications'],pushNewsLabel:['RFL-Neuigkeiten','RFL news'],pushFriendsLabel:['Freundschaftsanfragen','Friend requests']};
     for(const [id,labelsText] of Object.entries(labels)) document.getElementById(id).textContent=text(...labelsText);
     toggle.textContent=busy?text('Bitte warten …','Please wait …'):enabled?text('Ausschalten','Turn off'):text('Aktivieren','Enable');
@@ -52,18 +53,64 @@
   async function registration(){
     return timed(navigator.serviceWorker.ready,15000);
   }
+  const prompts=['bellPush','accountPush'].map(id=>document.getElementById(id)).filter(Boolean);
+  const preferenceKey=id=>'rfl-push-v2:'+id;
+  function preference(id){
+    if(!id)return null;
+    try{return JSON.parse(localStorage.getItem(preferenceKey(id)));}catch{return null;}
+  }
+  function remember(id,on){
+    if(!id)return;
+    try{localStorage.setItem(preferenceKey(id),JSON.stringify({on,news:news.checked,friends:friends.checked}));}catch{}
+  }
+  function updatePrompts(){
+    const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.standalone;
+    for(const node of prompts){
+      node.hidden=!mobile||!account||enabled||!supported()||iphoneNeedsInstall()||Notification.permission==='denied'||preference(account)?.on===false;
+      node.disabled=busy;
+      node.textContent=busy?text('Verbinde …','Connecting …'):text('Handy-Mitteilungen aktivieren','Enable phone notifications');
+    }
+  }
   async function sync(){
     if(busy)return;
-    const run=++generation;
-    if(!supported()||!account||!client){enabled=false;render();return;}
+    const run=++generation,owner=account;
+    const stale=()=>run!==generation||account!==owner||busy||JSON.stringify(preference(owner))!==JSON.stringify(pref);
+    if(!supported()||!owner||!client||iphoneNeedsInstall()){enabled=false;render();return;}
+    const pref=preference(owner);
     try{
-      const reg=await registration();const sub=await timed(reg.pushManager.getSubscription(),8000);
+      const reg=await registration();
+      let sub=await timed(reg.pushManager.getSubscription(),8000);
+      if(stale())return;
       const saved=sub?await rpc('rfl_push_status',{p_endpoint:sub.endpoint}):null;
-      if(run!==generation||busy)return;
-      subscription=sub;enabled=Boolean(saved && Notification.permission==='granted');
-      if(saved){news.checked=saved.news;friends.checked=saved.friends;}
+      if(stale())return;
+      const allowed=Notification.permission==='granted';
+      subscription=sub;
+      enabled=Boolean(saved && allowed);
+      if(saved){
+        news.checked=saved.news;friends.checked=saved.friends;
+        if(allowed)remember(owner,true);
+      }else if(pref?.on===true&&allowed){
+        // Only restore explicit consent for this account on this device. A retained browser
+        // endpoint alone may belong to a person who deliberately disabled notifications.
+        if(!sub){
+          const key=await rpc('rfl_push_public_key');
+          if(stale()||!key)return;
+          sub=(await subscribe(reg,key)).sub;
+          if(stale())return;
+        }
+        subscription=sub;
+        news.checked=pref.news;friends.checked=pref.friends;
+        await save();
+        if(stale())return;
+        enabled=true;repairAvailable=false;errorCode='';
+      }
       render();
-    }catch {if(run===generation){enabled=false;render();message('Verbindung fehlgeschlagen. Einstellungen erneut öffnen.','Connection failed. Open settings again.');}}
+    }catch(error){
+      if(!stale()){
+        enabled=false;repairAvailable=pref?.on===true;render();
+        message('Verbindung fehlgeschlagen. Einstellungen erneut öffnen.','Connection failed. Open settings again.');
+      }
+    }
   }
   async function save(){
     if(!account||!subscription)throw Error('not signed in');
@@ -95,8 +142,8 @@
       }
     }
   }
-  toggle.addEventListener('click',async()=>{
-    if(busy||!account)return;
+  async function changePush(){
+    if(busy||!account||!supported()||iphoneNeedsInstall())return;
     const turningOff=enabled,owner=account;let stage='permission',created=false,attemptedSub=null,failure=null;
     ++generation;busy=true;errorCode='';justRepaired=false;render();
     message(turningOff?'Benachrichtigungen werden ausgeschaltet …':'Benachrichtigungen werden aktiviert …',turningOff?'Turning notifications off …':'Enabling notifications …');
@@ -108,7 +155,7 @@
         // Delete the server destination, but retain the browser permission and subscription.
         // Turning notifications back on then needs no new Google/Apple registration.
         if(sub)await rpc('rfl_push_remove',{p_endpoint:sub.endpoint});
-        subscription=null;enabled=false;
+        stillSignedIn();remember(owner,false);subscription=null;enabled=false;
       }else{
         // Ask only after the person's explicit tap; iPhone requires this user gesture.
         const permission=Notification.permission==='granted'?'granted':await timed(Notification.requestPermission(),45000);
@@ -120,7 +167,7 @@
         message('Handy-Verbindung wird eingerichtet …','Setting up phone connection …');
         const reg=await registration();const result=await subscribe(reg,key);
         attemptedSub=result.sub;created=result.created;stillSignedIn();
-        subscription=attemptedSub;stage='save';message('Verbindung wird gespeichert …','Saving connection …');await save();stillSignedIn();enabled=true;repairAvailable=false;
+        subscription=attemptedSub;stage='save';message('Verbindung wird gespeichert …','Saving connection …');await save();stillSignedIn();remember(owner,true);enabled=true;repairAvailable=false;
       }
     }catch(error){
       if(!turningOff){
@@ -143,7 +190,8 @@
         else message('Verbindung zum RFL-Server fehlgeschlagen. Bitte mit Internet erneut versuchen.','Could not connect to the RFL server. Please reconnect and try again.');
       }
     }
-  });
+  }
+  toggle.addEventListener('click',changePush);
   repair.addEventListener('click',async()=>{
     if(busy||!account||!supported())return;
     const owner=account;++generation;busy=true;render();message('Handy-Verbindung wird zurückgesetzt …','Resetting phone connection …');
@@ -173,7 +221,8 @@
   });
   for(const input of [news,friends])input.addEventListener('change',async()=>{
     busy=true;render();
-    try{await save();}catch{input.checked=!input.checked;message('Änderung konnte nicht gespeichert werden.','Could not save this change.');}
+    const owner=account;
+    try{await save();if(account===owner)remember(owner,true);}catch{input.checked=!input.checked;message('Änderung konnte nicht gespeichert werden.','Could not save this change.');}
     finally{const feedback=status.textContent;busy=false;render();status.textContent=feedback;}
   });
   test.addEventListener('click',async()=>{
@@ -182,11 +231,28 @@
     catch{message('Bitte eine Minute warten und erneut versuchen.','Please wait a minute and try again.');}
     finally{const feedback=status.textContent;busy=false;render();status.textContent=feedback;}
   });
+  for(const node of prompts)node.addEventListener('click',async()=>{
+    if(!account||busy||enabled)return;
+    const owner=account;
+    await changePush();
+    if(account===owner&&typeof tell==='function')tell(status.textContent);
+  });
+  window.addEventListener('storage',e=>{if(account&&e.key===preferenceKey(account))void sync();});
+  window.addEventListener('online',()=>void sync());
+  document.addEventListener?.('visibilitychange',()=>{
+    if(document.visibilityState==='visible')void sync();
+  });
+  navigator.serviceWorker?.addEventListener('message',e=>{
+    if(e.data?.type==='rfl:push-sync')void sync();
+  });
   window.RflPush={
     init(value){client=value;render();},
     setAccount(user){
       const next=user?.id||null;if(account===next)return;
       const previous=account;account=next;
+      enabled=false;
+      const pref=preference(next);
+      news.checked=pref?.news??true;friends.checked=pref?.friends??true;
       // An account switch must stop delivery to the former account on a shared phone.
       if(previous)void deactivate().catch(()=>{}).finally(()=>void sync());
       else void sync();

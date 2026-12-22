@@ -15,10 +15,10 @@ function fixture({ios=false,standalone=false,denied=false,granted=false,saveErro
   const window={matchMedia:()=>({matches:standalone}),addEventListener(){},setTimeout:fn=>fn(),PushManager:function(){},Notification};
   const navigator={userAgent:ios?'iPhone':'Android',standalone,serviceWorker:{ready:Promise.resolve(reg),async getRegistration(){return reg;},addEventListener(){}}};
   const document={documentElement:{lang:'de'},getElementById:node};
-  const context={window,document,navigator,Notification,sessionStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},location:{protocol:'https:',href:'https://example.com/',reload(){reloads++;}},URL,Uint8Array,atob,AbortController,setTimeout:fastTimeouts?(fn,ms)=>setTimeout(fn,ms>=5000?5:ms):setTimeout,clearTimeout};
+  const context={localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},window,document,navigator,Notification,sessionStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},location:{protocol:'https:',href:'https://example.com/',reload(){reloads++;}},URL,Uint8Array,atob,AbortController,setTimeout:fastTimeouts?(fn,ms)=>setTimeout(fn,ms>=5000?5:ms):setTimeout,clearTimeout};
   vm.runInNewContext(fs.readFileSync(path.join(root,'push.js'),'utf8'),context);
   window.RflPush.init({async rpc(name,args){calls.push({name,args});if(name===hangRpc)return new Promise(()=>{});if(name==='rfl_push_public_key')return{data:'BA',error:null};if(name==='rfl_push_save'){if(saveError)return{error:Error('offline')};saved={news:args.p_news,friends:args.p_friends};}if(name==='rfl_push_remove'){if(removeError)return{error:Error('offline')};saved=null;}return{data:name==='rfl_push_status'?saved:null,error:null};}});
-  return{window,node,calls,storage,get counts(){return{permissions,subscriptions,removed,resets,reloads};}};
+  return{window,node,calls,storage,loseRow(){saved=null;},loseDevice(){saved=null;sub=null;},get counts(){return{permissions,subscriptions,removed,resets,reloads};}};
 }
 test('Windows removes phone settings and skips mobile push setup',()=>{
   const window={appSettings:{}};
@@ -121,4 +121,27 @@ test('a push displays a system notification and clicking cannot navigate off-sit
   assert.equal(shown.length,1);assert.equal(shown[0].options.data.action,'notifications');
   events.notificationclick({notification:{data:{action:'https://evil.example'},close(){}},waitUntil(p){pending=p;}});await pending;
   assert.equal(opened[0],'https://example.com/rfl/?push=notifications');
+});
+
+test('mobile bell restores lost server and browser registrations with saved categories',async()=>{
+  const f=fixture({granted:true});f.window.RflPush.setAccount({id:'a'});await flush();
+  assert.equal(f.counts.subscriptions,0);assert.equal(f.node('bellPush').hidden,false);
+  await f.node('bellPush').click();assert.equal(f.node('bellPush').hidden,true);
+  f.node('pushFriends').checked=false;await f.node('pushFriends').events.change();
+  for(const lose of [f.loseRow,f.loseDevice]){
+    lose();await f.node('openSettings').click();await flush();
+    const last=f.calls.at(-1);assert.equal(last.name,'rfl_push_save');
+    assert.equal(last.args.p_news,true);assert.equal(last.args.p_friends,false);
+    assert.equal(f.node('pushOptions').hidden,false);
+  }
+  assert.equal(f.counts.permissions,0);assert.equal(f.counts.subscriptions,2);
+  await f.node('pushToggle').click();await f.node('openSettings').click();await flush();
+  assert.equal(f.node('pushOptions').hidden,true);assert.equal(f.node('bellPush').hidden,true);
+  assert.equal(f.calls.filter(c=>c.name==='rfl_push_save').length,4);
+});
+test('new account never inherits previous opt-in',async()=>{
+  const f=fixture();f.window.RflPush.setAccount({id:'a'});await flush();
+  await f.node('accountPush').click();f.window.RflPush.setAccount({id:'b'});await flush();await flush();
+  assert.equal(f.node('bellPush').hidden,false);assert.equal(f.counts.subscriptions,1);
+  assert.equal(f.calls.filter(c=>c.name==='rfl_push_save').length,1);
 });

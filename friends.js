@@ -1,10 +1,6 @@
 (() => {
   "use strict";
 
-  const authHash = new URLSearchParams(location.hash.slice(1));
-  let recoveryMode = authHash.get("type") === "recovery";
-  const invalidAuthLink = authHash.has("error") || new URLSearchParams(location.search).has("error");
-
   const config = window.RFL_FRIENDS_BACKEND || {};
   const hasServerSettings = Boolean(config.url && config.publishableKey);
   const configured = Boolean(hasServerSettings && window.supabase?.createClient);
@@ -14,7 +10,7 @@
           storageKey: "rfl-friends-auth-v1",
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: true
+          detectSessionInUrl: false
         }
       })
     : null;
@@ -27,11 +23,6 @@
   const notificationsButton = document.getElementById("openNotifications");
   const notificationsList = document.getElementById("notificationsList");
   const authForm = document.getElementById("friendsAuthForm");
-  const resetForm = document.getElementById("friendsResetForm");
-  const newPasswordInput = document.getElementById("friendsNewPassword");
-  const confirmPasswordInput = document.getElementById("friendsConfirmPassword");
-  const forgotPasswordButton = document.getElementById("friendsForgotPassword");
-  const resendButton = document.getElementById("friendsResendConfirmation");
   const usernameMessage = document.getElementById("friendsUsernameMessage");
   const authModeButton = document.getElementById("friendsAuthMode");
   const authSubmit = document.getElementById("friendsAuthSubmit");
@@ -39,14 +30,10 @@
   const statusMessage = document.getElementById("friendsStatusMessage");
   const authPanel = document.getElementById("friendsAuth");
   const signedPanel = document.getElementById("friendsSigned");
-  const emailInput = document.getElementById("friendsEmail");
+  const loginName = document.getElementById("friendsLoginName");
   const passwordInput = document.getElementById("friendsPassword");
-  const displayNameInput = document.getElementById("friendsDisplayName");
-  const signupUsernameInput = document.getElementById("friendsUsernameSignup");
-  const usernameLabel = document.querySelector(".friends-username-signup-label");
   const friendUsernameForm = document.getElementById("friendUsernameForm");
   const friendUsernameInput = document.getElementById("friendUsername");
-  const nameLabel = document.querySelector(".friends-name-label");
   const searchResult = document.getElementById("friendsSearchResult");
   const EMPTY = { friends: [], incoming: [], outgoing: [] };
   let mode = "signin";
@@ -56,7 +43,7 @@
   let modalOpen = false;
   let incomingRequestIds = null;
   let pendingIncoming = [];
-  let lastMailRequestAt = 0;
+
 
   const t = (key, vars = {}) => {
     let value = words[lang]?.[key] || words.de?.[key] || key;
@@ -72,53 +59,169 @@
   const showError = (error) => {
     const message = String(error?.message || "").toLowerCase();
     if (error?.status === 429 || /rate limit|too many|over_email_send_rate_limit/.test(message)) return lang === "de" ? "Zu viele Anfragen. Bitte warte kurz und versuche es später erneut." : "Too many requests. Please wait and try again later.";
-    if (message.includes("error sending") || message.includes("smtp")) return lang === "de" ? "Die E-Mail konnte nicht verschickt werden. Der Mailversand der RFL-App muss vom Betreiber geprüft werden." : "The email could not be sent. The RFL app operator needs to check the mail service.";
     if (message.includes("friend code not found")) return t("friendsInvalidCode");
     if (message.includes("already friends")) return lang === "de" ? "Ihr seid bereits befreundet." : "You are already friends.";
     if (message.includes("request already pending")) return lang === "de" ? "Für diesen Fahrer gibt es bereits eine offene Anfrage." : "There is already an open request for this driver.";
-    if (message.includes("invalid login credentials")) return lang === "de" ? "E-Mail oder Passwort ist nicht richtig." : "Email or password is incorrect.";
-    if (message.includes("email not confirmed")) return t("friendsConfirmEmail");
-    if (message.includes("user already registered")) return lang === "de" ? "Für diese E-Mail gibt es bereits ein Konto. Melde dich an." : "An account already exists for this email. Sign in instead.";
     if (message.includes("username") && (message.includes("duplicate") || message.includes("already taken") || error?.code === "23505")) return t("friendsUsernameTaken");
     if (message.includes("invalid username") || message.includes("username must")) return t("friendsUsernameInvalid");
-    if (message.includes("password should be at least")) return lang === "de" ? "Das Passwort muss mindestens 8 Zeichen haben." : "Password must be at least 8 characters.";
     if (error?.code === "unexpected_failure" || error?.status >= 500) return lang === "de" ? "Der Server konnte die Anfrage nicht abschließen. Bitte später erneut versuchen. Der Betreiber kann den genauen Fehler im Protokoll prüfen." : "The server could not complete the request. Please try again later. The operator can check the server log.";
     return t("friendsNetworkError");
   };
 
+  const byId = id => document.getElementById(id);
+  const repeat = byId("friendsConfirmPassword"), recovery = byId("accountRecovery");
+  const receipt = byId("accountReceipt"), secret = byId("accountSecret");
+  const rotateForm = byId("rotateForm"), rotateMessage = byId("rotateMessage");
+  const help = byId("friendsUsernameHelp");
+  let hasCode = null;
+  let operation = 0;
+  let resultKey = "";
+  function clearInputs() {
+    passwordInput.value = repeat.value = recovery.value = "";
+  }
+  function clearCode() {
+    receipt.hidden = true;
+    secret.textContent = byId("accountCopyStatus").textContent = "";
+    resultKey = "";
+  }
+  function showCode(code, key) {
+    if (!code) return;
+    resultKey = key;
+    byId("accountResult").textContent = t(key);
+    secret.textContent = code;
+    receipt.hidden = false;
+    if (!modalOpen) return;
+    receipt.scrollIntoView({block:"nearest"});
+    byId("accountDone").focus({preventScroll:true});
+  }
+  byId("accountDone").onclick = clearCode;
+  byId("accountCopy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(secret.textContent);
+      byId("accountCopyStatus").textContent = t("accCopied");
+    } catch { byId("accountCopyStatus").textContent = t("accManual"); }
+  };
+  function refreshLabels() {
+    authSubmit.textContent = t({signin:"friendsSignIn",signup:"friendsCreateAccount",recover:"friendsSavePassword"}[mode]);
+    authModeButton.textContent = t(mode === "signin" ? "friendsCreateAccount" : "accBack");
+    byId("accountHint").textContent = t({signin:"accHint",signup:"accInfo",recover:"accRecover"}[mode]);
+    byId("accountPasswordLabel").textContent = t(mode === "recover" ? "friendsNewPasswordLabel" : "friendsPasswordLabel");
+    byId("rotateLabel").textContent = t(hasCode === false ? "accNew" : "accCode");
+    byId("rotateHint").textContent = t(hasCode === false ? "accInactive" : "accReplace");
+    if (resultKey) byId("accountResult").textContent = t(resultKey);
+  }
   function setAuthMode(next) {
     mode = next;
-    const signingUp = mode === "signup";
-    authForm.hidden = false;
-    resetForm.hidden = true;
-    nameLabel.hidden = !signingUp;
-    displayNameInput.hidden = !signingUp;
-    displayNameInput.required = signingUp;
-    usernameLabel.hidden = !signingUp;
-    signupUsernameInput.hidden = !signingUp;
-    signupUsernameInput.required = signingUp;
-    passwordInput.autocomplete = signingUp ? "new-password" : "current-password";
-    authSubmit.textContent = t(signingUp ? "friendsCreateAccount" : "friendsSignIn");
-    authModeButton.textContent = t(signingUp ? "friendsSignIn" : "friendsCreateAccount");
-    authModeButton.dataset.mode = mode;
-    document.getElementById("friendsForgotPassword").hidden = signingUp;
-    document.getElementById("friendsForgotUsername").hidden = signingUp;
-    resendButton.hidden = signingUp;
-    document.getElementById("friendsUsernameHelp").hidden = true;
+    clearInputs();
+    help.hidden = true;
+    const existing = mode === "signin";
+    byId("accountLinks").hidden = !existing;
+    byId("accountRepeatRow").hidden = repeat.disabled = existing;
+    byId("accountCodeRow").hidden = recovery.disabled = mode !== "recover";
+    recovery.required = mode === "recover";
+    repeat.required = !existing;
+    passwordInput.minLength = existing ? 1 : 8;
+    passwordInput.autocomplete = existing ? "current-password" : "new-password";
     showMessage(authMessage, "");
+    refreshLabels();
   }
+  function accountError(reason) {
+    return t(({username:"friendsUsernameInvalid",password:"accPassword",taken:"friendsUsernameTaken",
+      credentials:"accWrong",code:"accInvalid",session:"accAgain",wait:"accWait",
+      created:"accAlready"})[reason] || "accOffline");
+  }
+  async function account(action, values = {}, userId = null) {
+    const headers = {"Content-Type":"application/json",apikey:config.publishableKey};
+    if (userId) {
+      const session = (await client.auth.getSession()).data.session;
+      if (!session || session.user.id !== userId) throw Error("session");
+      headers.Authorization = "Bearer " + session.access_token;
+    }
+    const response = await fetch(config.url + "/functions/v1/rfl-account", {
+      method:"POST",headers,body:JSON.stringify({action,...values}),cache:"no-store",redirect:"error"
+    });
+    const data = await response.json();
+    if (!response.ok || data.error) throw Error(response.status === 429 ? "wait" : data.error);
+    return data;
+  }
+  async function updateCodeHint(id) {
+    hasCode = null;
+    refreshLabels();
+    try {
+      const data = await account("status",{},id);
+      if (activeUserId !== id) return;
+      hasCode = data.hasCode;
+      rotateForm.parentElement.open = hasCode === false;
+      refreshLabels();
+    } catch { /* The password-protected replacement form remains available. */ }
+  }
+  authModeButton.onclick = () => setAuthMode(mode === "signin" ? "signup" : "signin");
+  byId("friendsForgotPassword").onclick = () => setAuthMode("recover");
+  byId("friendsForgotUsername").onclick = () => { help.hidden = !help.hidden; };
+  authForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!client || authSubmit.disabled) return;
+    const username = loginName.value.trim().replace(/^@/,"").toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return showMessage(authMessage,t("friendsUsernameInvalid"),true);
+    if (mode !== "signin" && repeat.value !== passwordInput.value)
+      return showMessage(authMessage,t("friendsPasswordsDiffer"),true);
+    const action = mode;
+    const request = ++operation;
+    const inputs = {username,password:passwordInput.value};
+    if (action === "signup") inputs.displayName = username;
+    if (action === "recover") inputs.code = recovery.value;
+    const buttons = authForm.querySelectorAll("button");
+    buttons.forEach(b => b.disabled = true);
+    showMessage(authMessage,t("friendsLoading"));
+    try {
+      const data = await account(action,inputs);
+      if (request !== operation) return;
+      setAuthMode("signin");
+      if (action === "recover") {
+        showMessage(authMessage,t("accReset"));
+        showCode(data.code,"accSuccess");
+        return;
+      }
+      const result = await client.auth.setSession(data.session);
+      if (result.error || !result.data.user) throw Error("session");
+      setSessionView(result.data.user);
+      loginName.value = "";
+      showCode(data.code,action === "signup" ? "accCreated" : "accSigned");
+    } catch (error) {
+      if (error.message === "created") setAuthMode("signin");
+      showMessage(authMessage,accountError(error.message),error.message !== "created");
+    } finally { buttons.forEach(b => b.disabled = false); }
+  });
+  rotateForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const id = activeUserId;
+    const submit = rotateForm.querySelector("button");
+    if (!id || submit.disabled) return;
+    submit.disabled = true;
+    showMessage(rotateMessage,t("friendsLoading"));
+    try {
+      const result = await account("rotate",{password:byId("rotatePassword").value},id);
+      if (activeUserId !== id) return;
+      hasCode = true;
+      showMessage(rotateMessage,"");
+      refreshLabels();
+      rotateForm.parentElement.open = false;
+      showCode(result.code,"accSigned");
+    } catch (e) { showMessage(rotateMessage,accountError(e.message),true); }
+    finally { rotateForm.reset(); submit.disabled = false; }
+  });
 
   function setSessionView(user) {
     window.RflPush?.setAccount(user);
     window.RflUpdates?.setAccount(user?.id || null);
-    if (recoveryMode && user) {
-      showRecovery();
-      return;
-    }
     const signedIn = Boolean(user);
     authPanel.hidden = signedIn;
     signedPanel.hidden = !signedIn;
     if (!signedIn) {
+      if (activeUserId) clearCode();
+      rotateForm.reset();
+      rotateForm.parentElement.open = false;
+      rotateMessage.textContent = "";
       activeUserId = null;
       incomingRequestIds = null;
       clearInterval(activityTimer);
@@ -134,7 +237,9 @@
       return;
     }
     if (activeUserId !== user.id) {
+      if (activeUserId) clearCode();
       activeUserId = user.id;
+      void updateCodeHint(user.id);
       incomingRequestIds = null;
       void loadAccountProfile(true);
     }
@@ -161,6 +266,7 @@
       .select("user_id,username,display_name,friend_code,avatar_data,activity_visible")
       .eq("user_id", activeUserId)
       .maybeSingle();
+    if (!activeUserId || (data && activeUserId !== data.user_id)) return;
     if (error || !data) {
       showMessage(statusMessage, error ? showError(error) : t("friendsNoProfile"), true);
       return;
@@ -182,7 +288,7 @@
     if (!client) return false;
     const { data } = await client.auth.getSession();
     if (!data.session) return false;
-    const normalizedUsername = String(username ?? readSetting(profileUsernameKey, ""))
+    const normalizedUsername = String(username ?? "")
       .trim().replace(/^@/, "").toLowerCase();
     const { error } = await client.rpc("rfl_update_profile", {
       p_display_name: name,
@@ -382,10 +488,11 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "btn ghost small";
-      button.textContent = t({ home: "navHome", calendar: "navCalendar", about: "navAbout", apply: "navApply", settings: "settingsTitle" }[item.action] || "navHome");
+      button.textContent = t({ home: "navHome", calendar: "navCalendar", about: "navAbout", apply: "navApply", settings: "settingsTitle", friends: "friendsTitle" }[item.action] || "navHome");
       button.addEventListener("click", () => {
         closeNotifications();
-        if (item.action === "settings") openSettings();
+        if (item.action === "friends") openFriends();
+        else if (item.action === "settings") openSettings();
         else showScreen(item.action);
       });
       article.append(time, title, body, button);
@@ -438,13 +545,17 @@
     showMessage(authMessage, "");
     showMessage(statusMessage, "");
     setTimeout(() => {
-      const focusTarget = signedPanel.hidden ? emailInput : document.getElementById("friendCodeInput");
+      const focusTarget = document.getElementById("accountReceipt").hidden ? dialog.querySelector("[data-close-friends]") : document.getElementById("accountDone");
       focusTarget.focus();
     }, 40);
   }
 
   function closeFriends() {
+    if (!receipt.hidden && !confirm(t("accKeep"))) return;
     modalOpen = false;
+    clearCode();
+    rotateForm.reset();
+    clearInputs();
     dialog.classList.remove("open");
     dialog.setAttribute("aria-hidden", "true");
     openButton.setAttribute("aria-expanded", "false");
@@ -475,8 +586,7 @@
   notificationsButton.addEventListener("click", openNotifications);
   window.addEventListener("rfl:news-changed", () => renderNotifications(pendingIncoming));
   window.addEventListener("rfl:language-changed", () => {
-    authSubmit.textContent = t(mode === "signup" ? "friendsCreateAccount" : "friendsSignIn");
-    authModeButton.textContent = t(mode === "signup" ? "friendsSignIn" : "friendsCreateAccount");
+    refreshLabels();
     renderNotifications(pendingIncoming);
   });
   document.getElementById("notificationsMarkRead").addEventListener("click", () => window.RflUpdates?.markAllRead());
@@ -491,124 +601,7 @@
     if (event.key === "Escape" && notificationsDialog.classList.contains("open")) closeNotifications();
   });
 
-  authModeButton.addEventListener("click", () => setAuthMode(mode === "signin" ? "signup" : "signin"));
   setAuthMode("signin");
-
-  authForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!client) return;
-    authSubmit.disabled = true;
-    authModeButton.disabled = true;
-    showMessage(authMessage, t("friendsLoading"));
-    try {
-      const email = emailInput.value.trim();
-      const password = passwordInput.value;
-      if (mode === "signup") {
-        const username = signupUsernameInput.value.trim().replace(/^@/, "").toLowerCase();
-        if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-          showMessage(authMessage, t("friendsUsernameInvalid"), true);
-          signupUsernameInput.focus();
-          return;
-        }
-        const availability = await client.rpc("rfl_username_available", { p_username: username });
-        if (availability.error) throw availability.error;
-        if (availability.data !== true) {
-          showMessage(authMessage, t("friendsUsernameTaken"), true);
-          signupUsernameInput.focus();
-          return;
-        }
-        const { data, error } = await client.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: displayNameInput.value.trim(), username },
-            emailRedirectTo: config.emailRedirectTo || "https://niiklasmea.github.io/rfl-mobile-app/"
-          }
-        });
-        if (error) throw error;
-        if (!data.session) {
-          showMessage(authMessage, t("friendsConfirmEmail"));
-        } else {
-          setSessionView(data.user);
-          await syncProfile(displayNameInput.value.trim(), readSetting(profileAvatarKey, ""), username);
-          showMessage(statusMessage, t("friendsChangeSent"));
-        }
-      } else {
-        const { data, error } = await client.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        setSessionView(data.user);
-        await loadAccountProfile(true);
-        await refreshFriends();
-      }
-    } catch (error) {
-      showMessage(authMessage, showError(error), true);
-    } finally {
-      authSubmit.disabled = false;
-      authModeButton.disabled = false;
-    }
-  });
-
-  async function requestAccountMail(kind, button) {
-    if (!client) { showMessage(authMessage, t("friendsNetworkError"), true); return; }
-    const email = emailInput.value.trim();
-    if (!email || !emailInput.checkValidity()) {
-      showMessage(authMessage, lang === "de" ? "Trage zuerst eine gültige E-Mail-Adresse ein." : "Enter a valid email address first.", true);
-      emailInput.focus();
-      return;
-    }
-    if (Date.now() - lastMailRequestAt < 60000) {
-      showMessage(authMessage, t("friendsMailWait"), true);
-      return;
-    }
-    lastMailRequestAt = Date.now();
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    showMessage(authMessage, t("friendsLoading"));
-    try {
-      const redirectTo = config.emailRedirectTo || "https://niiklasmea.github.io/rfl-mobile-app/";
-      const { error } = kind === "recovery"
-        ? await client.auth.resetPasswordForEmail(email, { redirectTo })
-        : await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectTo } });
-      if (error) throw error;
-      showMessage(authMessage, t(kind === "recovery" ? "friendsResetSent" : "friendsConfirmationResent"));
-    } catch (error) { showMessage(authMessage, showError(error), true); }
-    finally {
-      button.removeAttribute("aria-busy");
-      setTimeout(() => { button.disabled = false; }, 60000);
-    }
-  }
-  forgotPasswordButton.addEventListener("click", () => requestAccountMail("recovery", forgotPasswordButton));
-  resendButton.addEventListener("click", () => requestAccountMail("signup", resendButton));
-  document.getElementById("friendsForgotUsername").addEventListener("click", () => {
-    const help = document.getElementById("friendsUsernameHelp");
-    help.hidden = !help.hidden;
-  });
-
-  resetForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!client) return;
-    const message = document.getElementById("friendsResetMessage");
-    if (newPasswordInput.value !== confirmPasswordInput.value) {
-      showMessage(message, t("friendsPasswordsDiffer"), true);
-      confirmPasswordInput.focus();
-      return;
-    }
-    const submit = resetForm.querySelector("button[type=submit]");
-    submit.disabled = true;
-    try {
-      const { data, error } = await client.auth.updateUser({ password: newPasswordInput.value });
-      if (error) throw error;
-      recoveryMode = false;
-      resetForm.hidden = true;
-      authForm.hidden = false;
-      newPasswordInput.value = "";
-      confirmPasswordInput.value = "";
-      if (data.user) setSessionView(data.user);
-      showMessage(statusMessage, lang === "de" ? "Passwort erfolgreich geändert." : "Password successfully updated.");
-      tell(lang === "de" ? "Passwort erfolgreich geändert." : "Password successfully updated.");
-    } catch (error) { showMessage(message, showError(error), true); }
-    finally { submit.disabled = false; }
-  });
 
   document.getElementById("friendsAddForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -724,39 +717,12 @@
     showMessage(authMessage, lang === "de" ? "Dein Freundeskonto wurde gelöscht." : "Your friends account has been deleted.");
   });
 
-  function showRecovery() {
-    recoveryMode = true;
-    modalOpen = true;
-    dialog.classList.add("open");
-    dialog.setAttribute("aria-hidden", "false");
-    document.getElementById("gate")?.classList.add("hidden");
-    document.getElementById("friendsConfigNote").hidden = true;
-    authPanel.hidden = false;
-    signedPanel.hidden = true;
-    authForm.hidden = true;
-    resetForm.hidden = false;
-    window.setTimeout(() => newPasswordInput.focus(), 40);
-  }
   if (client) {
-    client.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") {
-        showRecovery();
-        return;
-      }
+    client.auth.onAuthStateChange((_event, session) => {
       window.setTimeout(() => setSessionView(session?.user || null), 0);
-    });
-    client.auth.getSession().then(({ data }) => {
-      if (data.session?.user) setSessionView(data.session.user);
     });
   }
   renderNotifications([]);
-  if (invalidAuthLink) {
-    recoveryMode = false;
-    openFriends();
-    const message = lang === "de" ? "Dieser Anmeldelink ist abgelaufen oder ungültig. Fordere bitte eine neue E-Mail an und öffne den neuesten Link." : "This sign-in link has expired or is invalid. Request a new email and open the newest link.";
-    showMessage(authMessage, message, true);
-    tell(message);
-  }
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") void heartbeat();

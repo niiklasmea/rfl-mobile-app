@@ -158,3 +158,24 @@
 #pushErrorDetails { margin-top: 10px; color: var(--muted); font-size: 10px; }
 #pushErrorDetails summary { cursor: pointer; }
 #pushErrorCode { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+/* Account and recovery controls */
+.account-note, .account-receipt p { font-size:12px; line-height:1.55; color:var(--muted); margin:0; }
+#friendsAuthForm .friends-label, #rotateForm .friends-label { display:block; font-size:10px; color:var(--text); }
+#accountRepeatRow input,#accountCodeRow input { margin-top:8px; }
+#friendsAuthForm .friends-link { min-height:36px; font-size:11px; }
+#friendsAuthForm .friends-message, #rotateForm .friends-message { font-size:12px; }
+.account-receipt,.account-rotate { border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0; }
+.account-receipt { display:grid;gap:10px;border-color:#de5209a6;background:#db500009; }
+.account-receipt strong { font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#ed6923; }
+.account-receipt h3 { font-size:clamp(14px,4vw,18px);overflow-wrap:anywhere; }
+#accountSecret { display:block;white-space:normal;overflow-wrap:anywhere;user-select:all;letter-spacing:.05em;padding:12px;border-radius:6px;color:var(--text);background:#8882;font:600 14px/1.65 monospace; }
+.account-rotate summary { cursor:pointer;font-size:12px;font-weight:700;overflow-wrap:anywhere; }
+#rotateForm {display:grid;gap:8px;margin-top:12px;}
+#accountCopyStatus:empty {display:none;}
+:root[data-theme="light"] .account-receipt strong,:root[data-theme="light"] .friends-message.error {color:#af3100;}
+@media (max-width:620px) {
+  #friendsAuthForm .settings-input, #rotatePassword {font-size:16px;}
+  #friendsAuthForm .friends-auth-actions button {flex:1 1 auto;min-height:42px;}
+  .account-receipt,.account-rotate {min-width:0;padding:12px;}
+  .account-receipt h3 {font-size:14px;}
+}

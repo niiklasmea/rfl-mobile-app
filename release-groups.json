@@ -1,5 +1,20 @@
 [
   {
+    "id": "rfl-1.4.9-account",
+    "versions": [
+      "1.4.9"
+    ],
+    "title": {
+      "de": "RFL-APP 1.4.9",
+      "en": "RFL-APP 1.4.9"
+    },
+    "body": {
+      "de": "👤 Anmelden und registrieren mit Benutzername und Passwort – ohne E-Mail.\n🔑 Sichere deinen privaten Wiederherstellungscode in der Freundesliste.",
+      "en": "👤 Sign in or register with a username and password. No email needed.\n🔑 Save your private recovery code in Friends."
+    },
+    "action": "friends"
+  },
+  {
     "id": "rfl-1.4.8-calendar",
     "versions": ["1.4.8"],
     "title": { "de": "RFL-APP 1.4.8", "en": "RFL-APP 1.4.8" },

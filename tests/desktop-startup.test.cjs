@@ -32,6 +32,7 @@ async function launch(minimized, closeToTray=false) {
     isVisible() { return this.visible; }
     isMinimized() { return this.minimized; }
     isDestroyed() { return false; }
+    removeMenu() { this.noMenu = true; }
     loadFile() {}
   }
   const app = new EventEmitter();
@@ -98,4 +99,14 @@ test("minimized Windows launch waits for restoration before playing the intro", 
   assert.equal(window.messages.length, 0);
   window.restore();
   assert.deepEqual(window.messages, ["app:visible"]);
+});
+
+test("Windows blocks native copy and cut but preserves paste",async()=>{
+  const {window}=await launch(false);
+  assert.equal(window.noMenu,true);
+  for(const [key,control,shift,blocked] of [['c',true,false,true],['x',true,false,true],['Insert',true,false,true],['Delete',false,true,true],['v',true,false,false],['Insert',false,true,false],['c',false,false,false]]){
+    let canceled=false;
+    window.webContents.emit('before-input-event',{preventDefault(){canceled=true;}},{type:'keyDown',key,control,shift});
+    assert.equal(canceled,blocked,key);
+  }
 });

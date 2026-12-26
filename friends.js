@@ -81,7 +81,7 @@
   }
   function clearCode() {
     receipt.hidden = true;
-    secret.textContent = byId("accountCopyStatus").textContent = "";
+    secret.textContent = "";
     resultKey = "";
   }
   function showCode(code, key) {
@@ -95,12 +95,6 @@
     byId("accountDone").focus({preventScroll:true});
   }
   byId("accountDone").onclick = clearCode;
-  byId("accountCopy").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(secret.textContent);
-      byId("accountCopyStatus").textContent = t("accCopied");
-    } catch { byId("accountCopyStatus").textContent = t("accManual"); }
-  };
   function refreshLabels() {
     authSubmit.textContent = t({signin:"friendsSignIn",signup:"friendsCreateAccount",recover:"friendsSavePassword"}[mode]);
     authModeButton.textContent = t(mode === "signin" ? "friendsCreateAccount" : "accBack");
@@ -675,21 +669,6 @@
       await heartbeat();
       await refreshFriends();
     }
-  });
-
-  document.getElementById("copyFriendCode").addEventListener("click", async () => {
-    const code = document.getElementById("myFriendCode").textContent;
-    try {
-      await navigator.clipboard.writeText(code);
-    } catch {
-      const input = document.createElement("textarea");
-      input.value = code;
-      document.body.append(input);
-      input.select();
-      document.execCommand("copy");
-      input.remove();
-    }
-    showMessage(statusMessage, t("friendsCopied"));
   });
 
   document.getElementById("friendsSignOut").addEventListener("click", async () => {

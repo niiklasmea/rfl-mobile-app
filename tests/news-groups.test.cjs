@@ -24,8 +24,16 @@ test('1.5.3 is shown in the bell only, future broadcasts still work',()=>{
   const {splitNews}=require('../scripts/group-news.cjs');
   const publicVersion=item('1.5.2');
   const quiet=item('1.5.3',14);
-  const {bell,broadcast}=splitNews([item('1.5.4',15),quiet,quiet,publicVersion],groups);
+  const {bell,broadcast}=splitNews([item('1.5.5',15),quiet,quiet,publicVersion],groups);
   assert.equal(bell.filter(n=>n.id==='rfl-1.5.3-garage' && n.appOnly).length,1);
-  assert.deepEqual(broadcast.map(n=>n.title.de),['RFL-APP 1.5.4','RFL-APP 1.5.2']);
+  assert.deepEqual(broadcast.map(n=>n.title.de),['RFL-APP 1.5.5','RFL-APP 1.5.2']);
   assert.ok(bell[1].body.de.includes('F1-Schlitten') && bell[1].body.en.includes('F1 sleigh'));
+});
+
+test('silent 1.5.4 leaves both the bell and the push/Discord feed untouched',()=>{
+  const {splitNews}=require('../scripts/group-news.cjs');
+  const history=[item('1.5.3'),item('1.5.2')];
+  const silent=item('1.5.4',14);
+  assert.deepEqual(splitNews([silent,silent,...history],groups),splitNews(history,groups));
+  assert.deepEqual(splitNews([item('1.5.5',15),silent,...history],groups),splitNews([item('1.5.5',15),...history],groups));
 });

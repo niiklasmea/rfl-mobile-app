@@ -3,6 +3,7 @@ const CACHE_NAME = "rfl-f1-league-calendar-4ae61c04f4";
 const APP_FILES = [
   "./",
   "./index.html",
+  "./content-guard.js",
   "./backend-config.js",
   "./friends.js",
   "./push.js",

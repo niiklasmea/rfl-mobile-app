@@ -1,4 +1,5 @@
 [
+  { "versions": ["1.5.4"], "silent": true },
   {
     "id": "rfl-1.5.3-garage",
     "versions": [

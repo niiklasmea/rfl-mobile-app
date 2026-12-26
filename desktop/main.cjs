@@ -132,6 +132,15 @@ function createWindow(startMinimized = false) {
     }
   });
 
+  // A native Edit menu would offer Copy and Cut independently of the page.
+  mainWindow.removeMenu();
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || input.alt || input.isComposing) return;
+    const key = input.key.toLowerCase();
+    if (((input.control || input.meta) && ["c", "x", "insert"].includes(key)) ||
+        (input.shift && key === "delete")) event.preventDefault();
+  });
+
   mainWindow.once("ready-to-show", () => {
     if (startMinimized) {
       mainWindow.show();

@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../backend/rfl-discord/index.ts'),'utf8').replace(/^import[^\n]+/,'');
-const news=require('../release-groups.json')[0];
+const news=require('../release-groups.json').find(group=>!group.silent && !group.appOnly);
 const testToken=['a'.repeat(24),'b'.repeat(6),'c'.repeat(32)].join('.');
 function setup({target='111111111111111111',response=200,queued=true}={}){
   const job={queued_at:new Date().toISOString(),news_id:news.id,attempts:1};

@@ -168,10 +168,9 @@
 .account-receipt { display:grid;gap:10px;border-color:#de5209a6;background:#db500009; }
 .account-receipt strong { font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#ed6923; }
 .account-receipt h3 { font-size:clamp(14px,4vw,18px);overflow-wrap:anywhere; }
-#accountSecret { display:block;white-space:normal;overflow-wrap:anywhere;user-select:all;letter-spacing:.05em;padding:12px;border-radius:6px;color:var(--text);background:#8882;font:600 14px/1.65 monospace; }
+#accountSecret { display:block;white-space:normal;overflow-wrap:anywhere;letter-spacing:.05em;padding:12px;border-radius:6px;color:var(--text);background:#8882;font:600 14px/1.65 monospace; }
 .account-rotate summary { cursor:pointer;font-size:12px;font-weight:700;overflow-wrap:anywhere; }
 #rotateForm {display:grid;gap:8px;margin-top:12px;}
-#accountCopyStatus:empty {display:none;}
 :root[data-theme="light"] .account-receipt strong,:root[data-theme="light"] .friends-message.error {color:#af3100;}
 @media (max-width:620px) {
   #friendsAuthForm .settings-input, #rotatePassword {font-size:16px;}
@@ -180,3 +179,16 @@
   .account-receipt h3 {font-size:14px;}
 }
 .push-shortcut {width:100%;margin:12px 0;min-height:44px;white-space:normal;}
+
+/* Keep controls editable and the rest of the interface non-selectable. */
+html, body, body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+body input, body textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img, svg, video, a { -webkit-user-drag: none; }

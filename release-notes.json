@@ -2,6 +2,19 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "rfl-1.5.2-midnight",
+      "publishedAt": "2026-12-26T11:00:35+01:00",
+      "title": {
+        "de": "RFL-APP 1.5.2",
+        "en": "RFL-APP 1.5.2"
+      },
+      "body": {
+        "de": "🏎️ Der neue RFL-Wagen mit der Nummer 4 fährt durchs Intro und steht im Startmenü.\n🎆 Lust auf Gold und Feuerwerk? Wähle neben deinem Profilbild „Sonder-Design“ → „Silvester-Edition“.",
+        "en": "🏎️ Meet the new No. 4 RFL car in the intro and on the home screen.\n🎆 For a gold livery and fireworks, choose Special design → New Year’s Eve next to your profile picture."
+      },
+      "action": "home"
+    },
+    {
       "id": "rfl-1.5.1-circuits",
       "publishedAt": "2026-12-26T10:43:41+01:00",
       "title": {
@@ -63,19 +76,6 @@
       "body": {
         "de": "🔴 Neues RFL-Logo in der ganzen App\n📱 Neues RFL-Symbol für den Startbildschirm. Der Abruf des Symbols wurde für bestehende Installationen korrigiert.",
         "en": "🔴 New RFL logo throughout the app\n📱 New RFL Home Screen icon. Existing installations can fetch the updated icon through the original manifest address."
-      },
-      "action": "notifications"
-    },
-    {
-      "id": "rfl-1.4.0-2026-11-13",
-      "publishedAt": "2026-11-13T19:18:17+01:00",
-      "title": {
-        "de": "RFL-APP 1.4.0",
-        "en": "RFL-APP 1.4.0"
-      },
-      "body": {
-        "de": "✨ Liga & Hilfe aufgeräumt · 5 Fairplay-Regeln\n📸 Gründerprofil besser dargestellt\n⚙️ Einstellungen öffnen ohne Tastatur\n🔔 Hintergrund-Mitteilungen & reparierbare Handy-Verbindung\n🔢 Versionszählung: nach .9 folgt die nächste Reihe\n🏎️ Intro ohne Startampel",
-        "en": "✨ Cleaner League & Help · 5 fair-play rules\n📸 Improved founder profile\n⚙️ Settings open without the keyboard\n🔔 Background notifications & phone connection repair\n🔢 Version numbering: .9 rolls into the next series\n🏎️ Intro without starting lights"
       },
       "action": "notifications"
     }

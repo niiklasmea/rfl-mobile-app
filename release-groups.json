@@ -1,5 +1,20 @@
 [
   {
+    "id": "rfl-1.5.1-circuits",
+    "versions": [
+      "1.5.1"
+    ],
+    "title": {
+      "de": "RFL-APP 1.5.1",
+      "en": "RFL-APP 1.5.1"
+    },
+    "body": {
+      "de": "🏁 Tippe im Rennkalender auf eine Strecke für Fotos, Karte und Fahrtipps.\n❄️ Wähle neben deinem Profilbild „Sonder-Design“ → „Winter-Edition“.\n🏎️ Kürzeres Intro und ein neues Startmenü mit dem nächsten Rennen.",
+      "en": "🏁 Tap any circuit in the calendar for photos, a track map and driving tips.\n❄️ Choose Special design → Winter Edition next to your profile picture.\n🏎️ Enjoy a faster intro and jump straight to the next race from the new home screen."
+    },
+    "action": "calendar"
+  },
+  {
     "id": "rfl-1.5.0-notifications",
     "versions": [
       "1.5.0"

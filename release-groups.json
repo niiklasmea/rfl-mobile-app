@@ -1,5 +1,21 @@
 [
   {
+    "id": "rfl-1.5.3-garage",
+    "versions": [
+      "1.5.3"
+    ],
+    "appOnly": true,
+    "title": {
+      "de": "RFL-APP 1.5.3",
+      "en": "RFL-APP 1.5.3"
+    },
+    "body": {
+      "de": "🏎️ Neue RFL-Wagen im Startmenü – rot-weiß in Bahrain und schwarz-gold unter dem Silvesterfeuerwerk.\n🎁 In der Winter-Edition geht ein F1-Schlitten voller Geschenke an den Start.",
+      "en": "🏎️ New home screen liveries – red and white in Bahrain and black and gold under New Year’s Eve fireworks.\n🎁 In Winter Edition, race through the snow in an F1 sleigh stacked with presents."
+    },
+    "action": "home"
+  },
+  {
     "id": "rfl-1.5.2-midnight",
     "versions": [
       "1.5.2"

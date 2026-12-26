@@ -26,9 +26,12 @@ button{transition:background .2s,border-color .2s,transform .2s}
 #designMenu button:hover,#designMenu button[aria-pressed=true]{background:var(--panel2)}
 #designMenu button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--flare)}
 .paddock{padding:clamp(16px,2.1vw,30px) 0 32px}
-.grid-hero{position:relative;isolation:isolate;border-radius:22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(430px,54svh,620px);padding:clamp(26px,4.4vw,70px);overflow:hidden;background:#0b0d12;color:#fff;box-shadow:inset 0 0 0 1px #ffffff18}
+.grid-hero{position:relative;isolation:isolate;border-radius:22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;aspect-ratio:2.76;padding:clamp(26px,4.4vw,70px);overflow:hidden;background:#0b0d12;color:#fff;box-shadow:inset 0 0 0 1px #ffffff18}
 .grid-hero::before,.grid-hero::after{content:"";position:absolute;inset:0;z-index:-1}
-.grid-hero::before{background:var(--grid-photo) 83% center/cover no-repeat}
+.grid-hero::before{
+  left:13%;background:var(--grid-photo) right center/cover no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 23%);
+}
 .grid-hero::after{background:linear-gradient(90deg,#05060af2,#07090cc4 24%,#05060a22 59%,transparent 80%),linear-gradient(0deg,#02030988,transparent 33%);border:1px solid #ffffff20;border-radius:inherit}
 .hero-label,.dock small,.track-heading small,.map-box small,.circuit-top strong{letter-spacing:.14em;text-transform:uppercase;font-size:11px;font-weight:800}
 .hero-label{display:flex;align-items:center;gap:10px;color:#eee}
@@ -117,8 +120,8 @@ body:has(#circuitDialog[open]){overflow:hidden}
 :root.winter{--flare:#86deff;--panel:#101d2d;--panel2:#192b40;--bg:#080f1c;--texture:radial-gradient(ellipse at top,#23405b66,transparent 72%)}
 :root.winter[data-theme=light]{--flare:#076c95;--panel:#fff;--panel2:#ebf6ff;--bg:#edf7ff;--text:#12273d;--muted:#45617e}
 .winter .grid-hero h1 em,.winter .hero-label span,.winter .map-box .layout-map{color:#a7e6ff}
-.winter .grid-hero::before{filter:saturate(.6) hue-rotate(-6deg)}
-.winter .grid-hero::after{background:linear-gradient(90deg,#040c1df5 0%,#071427a8 34%,#135da022),linear-gradient(0deg,#071d3977,transparent);border-color:#bbebff55}
+:root.winter{--grid-photo:url(./assets/sleigh-153.webp)}
+.winter .grid-hero::after{background:linear-gradient(90deg,#040c1df5 0%,#07142791 27%,transparent 55%),linear-gradient(0deg,#071d3944,transparent 30%);border-color:#bbebff55}
 .winter .hero-label::before{background:repeating-linear-gradient(90deg,#a7e6ff 0 7px,transparent 7px 11px)}
 .winter .design-trigger{border-color:var(--flare);color:var(--flare)}
 #winterSnow{position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:15}
@@ -132,8 +135,8 @@ body:has(#circuitDialog[open]){overflow:hidden}
   #races .race{padding:14px;gap:10px;grid-template-columns:20px 34px minmax(0,1fr) 56px 55px 11px}
   .race .layout-map{width:53px;height:40px}
   .dock button{padding:18px;gap:12px}
-  .grid-hero::before{background-position:78% center}
-  .grid-hero h1{font-size:clamp(57px,7vw,80px)}
+  .grid-actions button{padding-inline:1.2vw;font-size:clamp(11px,1.3vw,14px);gap:6px;min-height:43px}
+  .grid-hero h1{font-size:7vw;margin:16px 0 25px}
 }
 @media(max-width:920px){
   .bar{flex-wrap:wrap;row-gap:0;padding-top:calc(8px + var(--safe-top));padding-bottom:0}
@@ -147,8 +150,10 @@ body:has(#circuitDialog[open]){overflow:hidden}
   .dock button{min-height:82px}
   .dock b{font-size:19px}
   .dock .layout-map{height:55px}
-  .grid-hero{min-height:390px;padding:34px}
-  .grid-actions button{min-height:46px;font-size:13px;padding:0 13px}
+  .grid-hero{padding:3.3vw}
+  .grid-hero h1{font-size:6.8vw;margin:14px 0 24px}
+  .grid-actions button{min-height:40px;padding-inline:1.3vw}
+  .grid-actions{gap:6px}
   .track-notes{grid-template-columns:1fr}
   .track-notes h3{display:inline;margin-left:10px}
   .track-notes p{margin-top:5px!important}
@@ -166,14 +171,18 @@ body:has(#circuitDialog[open]){overflow:hidden}
   #designMenu{right:-95px;top:calc(100% + 6px)}
   .wrap{width:calc(100% - 28px - var(--safe-left) - var(--safe-right));max-width:none}
   .paddock{padding:14px 0 25px}
-  .grid-hero{min-height:clamp(375px,53svh,495px);justify-content:flex-end;padding:22px;border-radius:18px}
-  .grid-hero::before{inset:0 0 35%;background-size:cover;background-position:92% 50%}
-  .grid-hero::after,.winter .grid-hero::after{background:linear-gradient(0deg,#090b10 0 35%,#090b10cb 41%,transparent 62%),linear-gradient(145deg,#0005,transparent 35%)}
-  .winter .grid-hero::after{background:linear-gradient(0deg,#081629 0 35%,#081629cb 41%,#135da022 62%)}
+  .grid-hero{aspect-ratio:auto;min-height:0;justify-content:flex-end;padding:22px;border-radius:18px}
+  .grid-hero::before{
+    inset:0 0 auto;aspect-ratio:1.75;background-size:131% auto;background-position:right top;
+    mask-image:linear-gradient(#000 79%,transparent 95%);
+  }
+  .grid-hero,.winter .grid-hero{padding-top:calc(50vw - 14px)}
+  .grid-hero::after,.winter .grid-hero::after{background:linear-gradient(145deg,#0006,transparent 30%)}
+  .winter .grid-hero{background:#081629}
   .grid-hero h1{font-size:clamp(48px,12.7vw,65px);margin:10px 0 20px}
   .hero-label{font-size:10px;position:absolute;top:18px;text-shadow:0 1px 5px #000}
   .grid-actions{gap:7px;width:100%}
-  .grid-actions button{padding:0 8px;flex:1;gap:6px;font-size:clamp(11px,3.2vw,14px)}
+  .grid-actions button{min-height:49px;padding:0 8px;flex:1;gap:6px;font-size:clamp(11px,3.2vw,14px)}
   .dock{gap:9px;margin-top:10px}
   .dock button{gap:10px;padding:14px;min-height:76px;border-radius:14px}
   .dock button:not(#nextRace){align-items:flex-start;flex-direction:column}
@@ -204,7 +213,7 @@ body:has(#circuitDialog[open]){overflow:hidden}
 @media(max-width:380px){
   .bar .account-tools{gap:1px}.profile-name{display:none}
   .brand-mark{width:52px}
-  .grid-hero{padding:16px}
+  .grid-hero{padding-inline:16px;padding-bottom:16px}
   #races .race{grid-template-columns:26px minmax(0,1fr) 58px 9px}
   .race .layout-map{display:none}
   .grid-actions .grid-cta span+span{display:none}
@@ -236,9 +245,9 @@ body:has(#circuitDialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.screen.leaving{display:none}}
 
 /* Champagne gold on warm midnight, with an ivory light theme. */
-:root{--grid-photo:url(./assets/rfl-grid-152.webp)}
+:root{--grid-photo:url(./assets/rfl-grid-153.webp)}
 :root.midnight{
-  --grid-photo:url(./assets/midnight-152.webp);
+  --grid-photo:url(./assets/midnight-153.webp);
   --flare:#ffda8b;--panel:#1a1721;--panel2:#25202d;--bg:#0c0911;
   --text:#fff8ee;--muted:#c0b9c9;--line:#ffe5b325;
   --texture:radial-gradient(ellipse at 75% 0%,#67405c40,transparent 58%),radial-gradient(ellipse at 0% 40%,#daa64212,transparent 45%);
@@ -250,7 +259,7 @@ body:has(#circuitDialog[open]){overflow:hidden}
 :root.midnight .bar{background:color-mix(in srgb,var(--bg) 93%,transparent)}
 .midnight .design-trigger{color:var(--flare);border-color:var(--flare)}
 .midnight .grid-hero{background:#0d0911;border-color:#ffc96955}
-.midnight .grid-hero::before{background-position:76% 34%}
+
 .midnight .grid-hero::after{border-color:#ffdc8d45;background:linear-gradient(90deg,#09060ee8 0%,#09060e94 24%,transparent 55%),linear-gradient(0deg,#10091066,transparent 25%)}
 .midnight .grid-hero h1 em{background:linear-gradient(175deg,#fff1ce 10%,#ffd579 50%,#d89b3a);background-clip:text;color:transparent}
 .midnight .hero-label span,.midnight .map-box .layout-map{color:#ffda8b;filter:none}
@@ -274,8 +283,8 @@ body:has(#circuitDialog[open]){overflow:hidden}
 body:has(.screen.active:not(#home)) #midnightSky{opacity:.3}
 body:has(#appIntro,.friends-overlay.open,.settings-overlay.open,.trailer-overlay.show,dialog[open]) #midnightSky{visibility:hidden}
 @media(max-width:660px){
-  .midnight .grid-hero::before{background-position:92% center}
-  .midnight .grid-hero::after{background:linear-gradient(0deg,#0d0911 0 35%,#0d0911c2 42%,transparent 59%)}
+
+  .midnight .grid-hero::after{background:linear-gradient(145deg,#0006,transparent 30%)}
   #midnightSky{top:calc(78px + var(--safe-top));left:25%}
   #midnightSky[data-corner="1"]{right:-11%;top:17%}
   #midnightSky[data-corner="2"]{left:-12%;top:12%}

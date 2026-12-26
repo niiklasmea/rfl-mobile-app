@@ -13,4 +13,14 @@ function groupNews(items,groups=[]){
   }
   return result;
 }
-module.exports={groupNews};
+// The bell is bundled with the app. Only the public feed is consumed by
+// the scheduled phone and Discord broadcasters.
+function splitNews(items,groups){
+  const appOnly = new Set(groups.filter(g=>g.appOnly===true).map(g=>g.id));
+  const grouped = groupNews(items,groups);
+  return {
+    bell: grouped.slice(0,6).map(item=>appOnly.has(item.id)?{...item,appOnly:true}:item),
+    broadcast: grouped.filter(item=>!appOnly.has(item.id)).slice(0,6)
+  };
+}
+module.exports={groupNews,splitNews};

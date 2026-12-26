@@ -30,7 +30,7 @@ test('web release caches the guides, map scripts, font and photos and Windows sh
     assert.ok(files.includes('./'+name+'?build=ci'));
     if(!name.startsWith('assets/'))assert.ok(filter.includes(name));
   }
-  for(const name of ['assets/rfl-grid-152.webp','assets/midnight-152.webp','assets/circuits/display.ttf',...circuits.flatMap(c=>c.images.map(pic=>pic.path))]){
+  for(const name of ['assets/rfl-grid-153.webp','assets/midnight-153.webp','assets/sleigh-153.webp','assets/circuits/display.ttf',...circuits.flatMap(c=>c.images.map(pic=>pic.path))]){
     assert.ok(files.includes('./'+name));
   }
   for(const name of files)assert.ok(fs.existsSync(path.resolve(__dirname,'..',name.split('?')[0])),name);

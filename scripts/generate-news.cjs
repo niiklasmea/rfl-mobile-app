@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { groupNews } = require("./group-news.cjs");
+const { splitNews } = require("./group-news.cjs");
 const root = path.resolve(__dirname, "..");
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 8 * 1024 * 1024 }).trim();
 const currentVersion = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
@@ -63,7 +63,9 @@ for (const row of rows) {
   if (items.length === 30) break;
 }
 const groups = JSON.parse(fs.readFileSync(path.join(root, "release-groups.json"), "utf8"));
-const payload = { schemaVersion: 1, items: groupNews(items, groups).slice(0, 6) };
-fs.writeFileSync(path.join(root, "release-notes.json"), JSON.stringify(payload, null, 2) + "\n");
+const {bell,broadcast} = splitNews(items,groups);
+const payload = { schemaVersion: 1, items: bell };
+const feed = { schemaVersion: 1, items: broadcast };
+fs.writeFileSync(path.join(root, "release-notes.json"), JSON.stringify(feed, null, 2) + "\n");
 fs.writeFileSync(path.join(root, "release-notes.js"), "window.RFL_NEWS_SEED = " + JSON.stringify(payload) + ";\n");
 console.log(`Prepared ${payload.items.length} app news items for ${currentVersion}.`);

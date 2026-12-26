@@ -19,3 +19,13 @@ test('regenerating a grouped release keeps its push deduplication identity stabl
   assert.equal(first[0].id,again[0].id);assert.equal(again.length,1);
   assert(first[0].id.length<=100);assert(first[0].body.de.length<=350);
 });
+
+test('1.5.3 is shown in the bell only, future broadcasts still work',()=>{
+  const {splitNews}=require('../scripts/group-news.cjs');
+  const publicVersion=item('1.5.2');
+  const quiet=item('1.5.3',14);
+  const {bell,broadcast}=splitNews([item('1.5.4',15),quiet,quiet,publicVersion],groups);
+  assert.equal(bell.filter(n=>n.id==='rfl-1.5.3-garage' && n.appOnly).length,1);
+  assert.deepEqual(broadcast.map(n=>n.title.de),['RFL-APP 1.5.4','RFL-APP 1.5.2']);
+  assert.ok(bell[1].body.de.includes('F1-Schlitten') && bell[1].body.en.includes('F1 sleigh'));
+});

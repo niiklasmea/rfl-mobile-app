@@ -14,15 +14,19 @@
     return seenByAccount.get(account);
   }
   function notify() { window.dispatchEvent(new Event("rfl:news-changed")); }
-  function accept(payload) {
+  function accept(payload, refresh = false) {
     if (payload?.schemaVersion !== 1 || !Array.isArray(payload.items)) return;
     const next = payload.items.slice(0, 30).filter(item => item && typeof item.id === "string" && item.id.length <= 100
       && Number.isFinite(Date.parse(item.publishedAt)) && typeof item.title?.de === "string" && typeof item.body?.de === "string")
       .map(item => ({ id: item.id, publishedAt: item.publishedAt,
-        title: { de: item.title.de.slice(0, 160), en: String(item.title.en || item.title.de).slice(0, 160) },
+        appOnly: !refresh && item.appOnly === true, title: { de: item.title.de.slice(0, 160), en: String(item.title.en || item.title.de).slice(0, 160) },
         body: { de: item.body.de.slice(0, 500), en: String(item.body.en || item.body.de).slice(0, 500) },
         action: allowedActions.has(item.action) ? item.action : "home" }));
-    entries = [...new Map(next.map(item => [item.id, item])).values()].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+    // The broadcast feed may omit app-only notices. Keep these across refreshes.
+    const updatedIds = new Set(next.map(item=>item.id));
+    const all = refresh ? [...next, ...entries.filter(item=>item.appOnly && !updatedIds.has(item.id))] : next;
+    entries = [...new Map(all.map(item => [item.id, item])).values()]
+      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 6);
     notify();
   }
   window.RflUpdates = {
@@ -48,7 +52,7 @@
       const response = await fetch(target, { cache: "no-store", signal: AbortSignal.timeout(12000), credentials: "omit" });
       if (!response.ok) return;
       const content = await response.text();
-      if (content.length <= 100000) accept(JSON.parse(content));
+      if (content.length <= 100000) accept(JSON.parse(content), true);
     } catch { /* The bundled news remain available offline. */ }
     finally { polling = false; }
   }

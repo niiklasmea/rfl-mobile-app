@@ -28,3 +28,20 @@ test("a second account on the same device gets its own unread state", () => {
   news.setAccount("driver-a");
   assert.equal(news.getUnreadCount(), 0);
 });
+
+test("app-only items stay visible once and keep their read state after a public feed refresh", async()=>{
+  const local={...item,id:'bell-only',appOnly:true,publishedAt:'2026-12-26T14:00:00Z'};
+  const window={RFL_NEWS_SEED:{schemaVersion:1,items:[local]},dispatchEvent(){},setInterval(){},addEventListener(){}};
+  const navigator={onLine:false};
+  const fetch=async()=>Response.json({schemaVersion:1,items:[item]});
+  vm.runInNewContext(source,{window,navigator,document:{addEventListener(){}},location:{protocol:'file:'},Event,URL,AbortSignal,fetch});
+  window.RflUpdates.markAllRead();
+  navigator.onLine=true;
+  await window.RflUpdates.refresh();
+  await window.RflUpdates.refresh();
+  const entries=window.RflUpdates.getItems();
+  assert.equal(entries.length,2);
+  assert.equal(entries[0].id,local.id);
+  assert.equal(entries[0].unread,false);
+  assert.equal(entries[1].id,item.id);
+});

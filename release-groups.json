@@ -1,5 +1,20 @@
 [
   {
+    "id": "rfl-1.5.2-midnight",
+    "versions": [
+      "1.5.2"
+    ],
+    "title": {
+      "de": "RFL-APP 1.5.2",
+      "en": "RFL-APP 1.5.2"
+    },
+    "body": {
+      "de": "🏎️ Der neue RFL-Wagen mit der Nummer 4 fährt durchs Intro und steht im Startmenü.\n🎆 Lust auf Gold und Feuerwerk? Wähle neben deinem Profilbild „Sonder-Design“ → „Silvester-Edition“.",
+      "en": "🏎️ Meet the new No. 4 RFL car in the intro and on the home screen.\n🎆 For a gold livery and fireworks, choose Special design → New Year’s Eve next to your profile picture."
+    },
+    "action": "home"
+  },
+  {
     "id": "rfl-1.5.1-circuits",
     "versions": [
       "1.5.1"

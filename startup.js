@@ -13,6 +13,15 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const duration = reducedMotion ? 520 : 1750;
   intro.classList.add("pending");
+  const car = intro.querySelector?.(".formula");
+  if (car && !reducedMotion) {
+    for (let i=0; i<22; i++) {
+      const spark = document.createElement('i');
+      spark.className = 'spark';
+      spark.style.cssText = 'width:'+(2+Math.random()*9)+'%;--life:'+(0.21+Math.random()*.085)+'s;--offset:'+(Math.random()*.28)+'s;--rise:'+(-Math.random()*6+1)+'vh;--pitch:'+(Math.random()*8-2)+'deg';
+      car.append(spark);
+    }
+  }
 
   function finish() {
     if (finishing) return;

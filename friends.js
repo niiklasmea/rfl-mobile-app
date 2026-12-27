@@ -363,7 +363,7 @@
     const name = document.createElement("strong");
     name.textContent = profile.display_name || t("friendsNoProfile");
     main.append(name);
-    if (profile.username) {
+    if (profile.username && profile.username.toLowerCase() !== (profile.display_name || '').toLowerCase()) {
       const username = document.createElement("small");
       username.className = "friend-username";
       username.textContent = `@${profile.username}`;
@@ -522,6 +522,8 @@
 
   function openFriends() {
     modalOpen = true;
+    dialog.querySelector(".friends-panel").scrollTop = 0;
+    dialog.querySelector(".driver-account").open = false;
     dialog.classList.add("open");
     dialog.setAttribute("aria-hidden", "false");
     openButton.setAttribute("aria-expanded", "true");

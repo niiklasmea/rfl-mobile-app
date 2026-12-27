@@ -90,3 +90,60 @@ button,input,textarea,select{font-family:inherit}
   .footer .foot>span[data-i]{order:3;width:100%;font-size:12px}
 }
 @media(max-width:620px){#lineup{grid-template-columns:1fr;gap:12px}.headshot{width:62px}}
+
+@font-face{font-family:Barlow;src:url(./assets/vendor/nav.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Space;src:url(./assets/vendor/space.woff2) format('woff2');font-weight:300 700;font-display:swap}
+body{font-family:Space,system-ui,sans-serif}
+.bar .nav{gap:clamp(15px,1.5vw,36px)}
+.bar .nav button, .footer .foot b span,.bar .profile-name{font:600 clamp(16px,1.15vw,20px)/1.1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.045em}
+.bar .nav button{padding-inline:3px}
+.bar .nav button.active::after{height:3px;transform:skewX(-26deg);border-radius:0}
+.bar .profile-name{font-size:12px}
+.bar .design-trigger{font:600 14px Space,sans-serif}
+.bar{backdrop-filter:blur(20px) saturate(1.25)}
+.footer .foot{max-width:none;width:auto;margin:0;padding:24px max(3.5vw,var(--safe-left),var(--safe-right)) calc(24px + var(--safe-bottom));font:600 16px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.13em}
+.footer .foot b span{font-size:18px}
+.footer .foot .foot-mark{width:75px}
+.footer .foot .app-version{font:600 16px Barlow,sans-serif;text-transform:none;letter-spacing:.06em;padding:3px 12px;border-radius:8px}
+#raceClock .eyebrow{font:600 clamp(18px,1.45vw,24px) Barlow,sans-serif;letter-spacing:.1em;color:var(--flare)}
+#raceClock p{font-size:clamp(17px,1.55vw,24px);font-weight:550;letter-spacing:-.03em;color:var(--text)}
+#raceClock h2{font-size:clamp(44px,5vw,74px)}
+.screen .league-story>p{max-width:84ch;font-size:clamp(16px,1.4vw,20px)}
+.league-columns{margin-top:30px;border-top:1px solid var(--line);padding-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.league-columns h3{margin:0;font:600 24px Barlow,sans-serif;color:var(--text)}
+.screen .league-columns p{font-size:15px;line-height:1.7}
+#friendsDialog .friends-panel{width:min(100%,570px)}
+#friendsDialog .friends-heading h2{font-size:clamp(26px,5vw,36px);font-weight:700}
+#friendsDialog .friends-heading{border:none;margin-bottom:0}
+#friendsSigned:not([hidden]){display:flex;flex-direction:column;gap:16px}
+#friendsSigned>*{margin:0;min-width:0}
+#friendsSigned .friends-add-form{padding:0;background:none;border:none}
+#friendsSigned .friends-add-form>div:first-child{display:none}
+#friendsSigned .friends-add-row{margin-top:0;gap:8px}
+#friendsSigned .friends-add-row button{border-radius:12px}
+#friendsSigned .friends-section-title{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin-bottom:8px}
+#friendsSigned .friends-section-title strong,#friendsSigned summary{font-size:16px;letter-spacing:-.015em}
+#friendsSigned .friends-section-title span{font:600 14px Space,sans-serif;padding:2px 9px;background:var(--panel2);border-radius:9px;color:var(--flare)}
+#friendsSigned .friends-section:has(.friends-empty):not(:has(#friendsList)),#friendsSigned .friends-message:empty{display:none}
+#friendsSigned .friends-list{gap:0;overflow:hidden;border-radius:16px;background:color-mix(in srgb,var(--panel2) 70%,transparent)}
+#friendsSigned .friend-card{border:0;border-radius:0;background:none;padding:14px;gap:13px}
+#friendsSigned .friend-card+.friend-card{border-top:1px solid var(--line)}
+#friendsSigned .friend-avatar{width:44px;height:44px;flex:none}
+#friendsSigned .friend-main strong{font-size:16px;font-weight:650}
+#friendsSigned .friend-main small,#friendsSigned .friend-status{font:500 12px/1.5 Space,sans-serif}
+#friendsSigned .friend-card-actions .btn{font-size:12px;padding:8px 11px;min-height:34px}
+#friendsSigned .friends-code-card{background:none;border:0;border-top:1px solid var(--line);padding:16px 0 0;border-radius:0}
+#friendsSigned .friends-code-card>div{display:flex;align-items:center;justify-content:space-between;width:100%}
+#friendsSigned .friends-code-card small{font:600 16px Barlow,sans-serif;letter-spacing:.06em}
+#friendsSigned .friends-code-card strong{font:600 19px Space,sans-serif;letter-spacing:.11em;color:var(--flare);margin:0}
+.driver-account{border-top:1px solid var(--line);padding-top:14px}
+.driver-account>summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.driver-account[open]>summary{margin-bottom:14px}
+#friendsSigned .driver-account .friends-add-row{margin-top:10px;flex-wrap:wrap}
+#friendsSigned .driver-account .settings-input{flex:1;min-width:124px}
+#friendsSigned .driver-account small,#friendsDialog .friends-label{font-size:12px}
+#friendsSigned .friend-username-form,#friendsSigned .account-rotate{border:0;border-top:1px solid var(--line);background:transparent;padding-inline:0;border-radius:0}
+@media(min-width:1001px) and (max-width:1360px){.bar .nav{gap:11px}.bar .nav button{font-size:15px;letter-spacing:.02em}.bar .design-trigger span{display:none}}
+@media(max-width:1000px){.bar .nav{gap:8px}.bar .nav button{font-size:16px}.league-columns{grid-template-columns:1fr}}
+@media(max-width:760px){.bar .nav{gap:0}.bar .nav button{font-size:clamp(12px,3.55vw,17px);letter-spacing:.02em;padding-inline:0}.footer .foot>span[data-i]{font-size:14px}.footer .foot{padding-inline:16px}.screen .portrait{min-height:260px}}
+@media(max-width:420px){#friendsSigned .friend-card{padding:11px;gap:8px}#friendsSigned .friend-avatar{width:36px;height:36px}#friendsSigned .friend-card-actions .btn{font-size:11px;padding:7px}}

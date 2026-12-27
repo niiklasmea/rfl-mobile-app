@@ -40,3 +40,38 @@ test('grid has 22 seats and same teams as practice selection',()=>{
   assert.ok(names.includes('Marco Reimi'));
   assert.equal(names.filter(n=>n==='TBC').length,1);
 });
+
+
+const handling=require('../handling.js');
+const car=(extra={})=>({mode:'race',laps:3,s:0,x:0,v:0,turn:0,steer:0,slip:0,throttle:0,pressure:0,
+ water:0,wear:0,tc:true,abs:true,frontSpin:0,rearSpin:0,peak:0,yaw:0,off:0,elapsed:0,raceTime:0,
+ field:[],rubber:'M',lockTime:0,spinTime:0,...extra});
+test('traction, brake lock and independent wheel rotation',()=>{
+ const t=build(circuits[0]),drive=(g,button,n)=>{for(let i=0;i<n;i++)handling.move(g,t,new Set([button]),1/60)};
+ const tc=car(),raw=car({tc:false});
+ drive(tc,'gas',20);drive(raw,'gas',20);
+ assert.ok(raw.rearSpin>raw.frontSpin&&raw.spinTime>0);
+ assert.equal(tc.rearSpin,tc.frontSpin);
+ const abs=car({v:30}),lock=car({v:30,abs:false});
+ drive(abs,'brake',36);drive(lock,'brake',36);
+ assert.ok(!abs.lock&&lock.lock&&lock.frontSpin<lock.rearSpin);
+ assert.ok(lock.s>abs.s);
+});
+test('the 22-car AI grid races the player and advances across a whole lap',()=>{
+ const g=car({field:handling.grid(22),x:-2.45}),t=build(circuits[0]);
+ assert.equal(g.field.filter(a=>a.s>0).length,11);
+ assert.equal(handling.grid(0).length,0);
+ const gas=new Set(['gas']);
+ for(let i=0;i<10000&&g.s<t.length;i++){
+   g.elapsed=g.raceTime=i/60;
+   handling.traffic(g,t,1/60);handling.move(g,t,gas,1/60);
+ }
+ assert.ok(g.s>=t.length&&g.off>0);
+ assert.ok(g.field.every(a=>a.s>1000&&Number.isFinite(a.v)&&Number.isFinite(a.x)));
+});
+test('1.5.6 has no entry in bell, push or Discord',()=>{
+ const {splitNews}=require('../scripts/group-news.cjs');
+ const groups=require('../release-groups.json');
+ const previous=[{releaseVersion:'1.5.5',publishedAt:'2026-12-27T18:11:14Z'}];
+ assert.deepEqual(splitNews([{releaseVersion:'1.5.6'},...previous],groups),splitNews(previous,groups));
+});

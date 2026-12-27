@@ -94,3 +94,86 @@ body.sim-full #practice{animation:none;transform:none}
   #wetSwap{bottom:86px}
   #summary>div{padding:14px}
 }
+
+#garage{--card:color-mix(in srgb,var(--panel2) 60%,var(--panel));padding-top:clamp(20px,3vw,40px)}
+.garage-head,.tabrail,.team-tag,.assists,.assist{display:flex;align-items:center}
+.garage-head{justify-content:space-between;margin-bottom:16px}
+.garage-head .pilot{margin:0;padding:0;border:none;max-width:48%}
+.tabrail{gap:26px;margin:0 0 16px}
+.tabrail button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:10px 0;font:600 clamp(18px,2.1vw,30px) Barlow,sans-serif;letter-spacing:.015em;text-transform:uppercase}
+.tabrail button[aria-pressed=true]{border-color:var(--flare);color:var(--text)}
+.tabrail small{font-size:.58em;margin-right:8px;color:var(--muted)}
+.tabrail [aria-pressed=true] small{color:var(--flare)}
+.showroom{border-radius:24px;overflow:hidden;border:1px solid var(--line);background:var(--panel);display:grid;grid-template-columns:minmax(0,1.9fr) minmax(340px,1fr)}
+.car-stage{position:relative;min-height:clamp(415px,38vw,555px);background:#121721;overflow:hidden;color:white}
+#carStage,.car-stage:after{width:100%;height:100%;position:absolute;inset:0}
+#carStage.still{background:url(./assets/rfl-grid-153.webp) 70% center/cover}
+.car-stage:after{content:'';background:linear-gradient(180deg,#0b0d17ac,transparent 37%,transparent 67%,#070917dc);pointer-events:none}
+.car-title,.team-tag,.car-stage svg{position:absolute;z-index:1}
+.car-title{left:6%;top:7%}
+.car-title small,.team-tag span{font:600 16px Barlow,sans-serif;letter-spacing:.09em}
+#garage .car-title h1{margin:5px 0 3px;letter-spacing:0;line-height:1;font-size:clamp(38px,3.8vw,60px)}
+#garage .car-title p{margin:0;line-height:1.3;color:#e3e7ed;font-size:14px}
+.car-stage svg{right:6%;top:7%;width:18%;max-height:18%;overflow:visible}
+.car-stage polygon{stroke:var(--paint);stroke-width:6;fill:none;stroke-linejoin:round}
+.team-tag{bottom:6%;inset-inline:6%;gap:12px}
+.team-tag i{width:9px;height:20px;transform:skewX(-20deg);background:var(--paint)}
+.team-tag b{font-size:clamp(18px,1.7vw,26px)}
+.team-tag span{margin-left:auto;text-transform:uppercase}
+.showroom>section:not([hidden]){display:flex;justify-content:center;flex-direction:column;padding:clamp(22px,3.1vw,46px);gap:20px}
+.showroom label{font-size:16px;font-weight:600}
+.showroom select{width:100%;font-size:16px;appearance:auto;padding:14px 12px;color:var(--text);border-radius:12px;border:1px solid var(--line);background:var(--card);margin-top:7px}
+.showroom select:disabled{opacity:.55}
+#launch .drive-btn{margin:7px 0 0;display:flex;align-items:center;justify-content:space-between;font-size:18px}
+#launch .drive-btn span{font-size:24px}
+#garage:not([data-page="0"]) .showroom{grid-template-columns:1fr 1.24fr}
+.assists{flex-wrap:wrap;gap:12px}
+.assist{gap:7px;cursor:pointer}
+.assist input{accent-color:var(--flare);width:19px;height:19px;margin:0}
+.assist span{font-size:14px}
+#garage #modeTip{margin:0;min-height:0;font-size:14px}
+.garage-back{text-align:left}
+#guideBook details{border-bottom:1px solid var(--line);padding-bottom:14px}
+#guideBook summary{font-size:17px;font-weight:600;cursor:pointer}
+#guideBook p{margin:10px 0 0}
+#dashPosition{position:absolute;left:var(--inset);top:calc(max(12px,var(--safe-top)) + 125px);padding:7px 10px;background:#0d1426d9;border-radius:10px;font:600 18px Barlow}
+#camBtn{font-size:0;position:relative}
+#camBtn:before{content:'';display:block;width:19px;height:14px;border:2px solid;border-radius:4px;margin:auto;background:radial-gradient(circle,transparent 3px,#fff 3px 4px,transparent 5px)}
+#camBtn:after{content:'';position:absolute;top:calc(50% - 12px);left:calc(50% - 5px);width:10px;height:4px;background:white;border-radius:4px}
+#wheelView{position:absolute;bottom:-6%;width:clamp(176px,33%,430px);left:50%;transform:translateX(-50%);pointer-events:none}
+#wheelRim{background:linear-gradient(110deg,#16191b,#2d333b 42%,#0a0c10);box-shadow:inset 0 0 0 2px #55606a,0 6px 24px #000b;border-radius:22% 22% 36% 36%;aspect-ratio:2.26;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-inline:clamp(12px,2vw,24px) solid #090b12}
+#wheelRim:before,#wheelRim:after{content:'';position:absolute;width:18%;top:15%;bottom:22%;background:radial-gradient(circle at 30% 20%,#ffc249 8%,transparent 10%),radial-gradient(circle at 75% 20%,#df4545 8%,transparent 10%),radial-gradient(circle at 50% 64%,#101317 10%,#687584 13%,#0a1014 22%,transparent 24%)}
+#wheelRim:before{left:1%}#wheelRim:after{right:1%;filter:hue-rotate(160deg)}
+#wheelRim i{width:53%;height:6%;border-radius:6px;position:absolute;top:6%;background:repeating-linear-gradient(90deg,transparent 0 5%,#000 5% 7%),linear-gradient(90deg,#35ea78 30%,#ee3939 30% 68%,#6262ea 68%)}
+#wheelRim b{font:600 clamp(20px,3vw,42px)/1 Barlow}
+#wheelRim small{font:600 14px Barlow;color:#63e4de}
+#cockpit:has(#wheelView:not([hidden])) #speed{display:none}
+@media(max-width:890px){
+ .showroom,#garage:not([data-page="0"]) .showroom{grid-template-columns:1fr}
+ #garage:not([data-page="0"]) .car-stage{display:none}
+ .car-stage{min-height:0;height:clamp(255px,60vw,430px)}
+ #garage .car-title h1{font-size:32px}
+ .car-title small,.team-tag span{font-size:12px}
+ #garage .car-title p{font-size:12px}
+ .team-tag{gap:7px}.team-tag b{font-size:16px}
+ .showroom>section:not([hidden]){padding:20px;gap:16px}
+ .tabrail{gap:0;justify-content:space-between}
+ #launch .drive-btn{margin-top:0}
+}
+@media(max-width:600px){
+ .tabrail small{display:none}.tabrail button{font-size:clamp(15px,4.7vw,21px)}
+ .tools{gap:4px}.tools button{width:36px;height:38px}
+ #wheelView{bottom:16%;width:150px}
+ #wheelRim small{font-size:11px}
+ #dashPosition{top:calc(max(12px,var(--safe-top)) + 112px);font-size:13px}
+ .showroom select{font-size:16px;padding:12px 8px}
+}
+@media(max-height:500px){
+ #tyreInfo{top:calc(max(12px,var(--safe-top)) + 79px)}
+ #dashPosition{top:calc(max(12px,var(--safe-top)) + 112px)}
+ .race-banner{top:14%;font-size:13px}
+ #wheelView{width:25%;bottom:-3%}
+}
+#cockpit:not(.expand){height:min(800px,calc(100dvh - var(--game-top,135px) - 18px));min-height:290px}
+.in-race #garage{padding-top:5px}
+@media(max-width:600px){.dash>div:first-child{padding:7px}.dash strong{font-size:12px}#watch{font-size:16px}#record{font-size:10px}#cockpit .tools{gap:4px}#camBtn{margin:0}.tools button{width:35px}.race-banner{top:26%}}

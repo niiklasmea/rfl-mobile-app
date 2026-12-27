@@ -15,21 +15,29 @@
   });
   const country=i=>races[i][lang==='de'?1:2];
   const secs=s=>s==null?'–:––.–––':Math.floor(Math.round(s*1000)/60000)+':'+(Math.round(s*1000)%60000/1000).toFixed(3).padStart(6,'0');
-  const config={mode:'race',team:clamp(parseInt(readSetting('rfl-livery'),10)||0,0,10),distance:'50%',tyre:'M',lap:0};
+  const config={mode:'race',team:clamp(parseInt(readSetting('rfl-livery'),10)||0,0,10),distance:'50%',tyre:'M',lap:0,field:0,weather:'sun',view:'chase',guide:true,abs:true,tc:true};
+  try{
+    const options=JSON.parse(readSetting('rfl-training-v2','{}'));
+    for(const key in config)if(typeof options[key]===typeof config[key])config[key]=options[key];
+    if(!Racing.teams[config.team])config.team=0;
+    if(!Object.hasOwn(modes(),config.mode))config.mode='race';
+    if(!['50%','25%','5','3'].includes(config.distance))config.distance='50%';
+    config.field=config.field===22?22:0;
+  }catch{}
   const laps=()=>config.distance.endsWith('%')?Math.ceil(circuits[state.index].laps*parseInt(config.distance)/100):Number(config.distance);
   const options=(arr,selected)=>arr.map(([k,label])=>'<option value="'+k+'" '+(String(k)===String(selected)?'selected':'')+'>'+label+'</option>').join('');
   const root=$('garage'),held=new Set();
   let state=now(),g,track,render,frame=0,last=0,expanded=false;
   const visible=()=>$('practice').classList.contains('active');
   function reset(){
-    observer.disconnect();
+    observer.disconnect();room?.dispose();room=null;render?.dispose?.();
     cancelAnimationFrame(frame);frame=0;held.clear();g=render=track=null;
     document.body.classList.remove('in-race');
     if(expanded||document.fullscreenElement===$('cockpit'))leaveFull();
   }
+  let room=null;
   function menu(){
-    reset();
-    state=now();
+    reset();state=now();
     if(state.index<0||state.locked){
       root.innerHTML='<div class="setup closed"><div class="eyebrow">RFL / '+t('Training','Practice')+'</div><h1>'+
       (state.locked?t('Rennen läuft','Race in progress'):t('Saison beendet','Season complete'))+'</h1>'+
@@ -37,48 +45,80 @@
       return;
     }
     const c=circuits[state.index];
+    const label=(title,id,choices,selected)=>'<label>'+title+'<select id="'+id+'">'+options(choices,selected)+'</select></label>';
+    const toggle=(key,name)=>'<label class="assist"><input id="'+key+'" type="checkbox" '+(config[key]?'checked':'')+'><span>'+name+'</span></label>';
+    const instructions=[
+      [t('Gas und Bremse','Throttle & braking'),t('W / ↑ beschleunigt, S / ↓ bremst. Auf dem Handy kannst du Lenken und Gas gleichzeitig gedrückt halten.','W / ↑ accelerates, S / ↓ brakes. Hold steering and throttle together on touchscreens.')],
+      [t('Lenken','Steering'),t('A / D oder ← / → lenken. Die Lenkhilfe folgt dem Kurvenverlauf. Bremse vor der Kurve, sonst trägt es dich nach außen.','Use A / D or ← / →. Steering assistance follows the bend. Brake early or you’ll run wide.')],
+      [t('Ideallinie','Racing line'),t('Grün heißt Gas geben, Gelb heißt Gas wegnehmen, Rot heißt bremsen. Ohne ABS können die Räder blockieren. Ohne Traktionskontrolle kann das Heck ausbrechen.','Green means accelerate, yellow means lift, red means brake. Without ABS you can lock up. Without traction control the rear can slide.')],
+      [t('Start und Box','Launch & pit'),t('Warte, bis alle fünf Lichter ausgehen. Frühstart kostet 5 s. Bei wechselhaftem Wetter wechselst du per Taste oder Leertaste auf Regenreifen. Beim Boxentraining triffst du dreimal die grüne Zone.','Wait for all five lights to go out. A jump start adds 5 s. In changing conditions, press Space or tap to fit wet tyres. In pit practice, hit the green zone three times.')],
+      [t('Kamera und Pause','Camera & pause'),t('C wechselt ins Cockpit und zurück. P pausiert. Mit ⛶ öffnest du das Vollbild, mit ⚑ beendest du die Fahrt.','C switches cameras, P pauses. Use ⛶ for full screen and ⚑ to end your run.')],
+      [t('Training am Renntag','Race day'),t('Von 20 bis 21 Uhr Berliner Zeit ist die Strecke gesperrt. Danach geht es mit dem nächsten Grand Prix weiter.','Practice closes from 20:00 to 21:00 Berlin time. The next circuit opens afterwards.')]
+    ];
     root.innerHTML=`
-    <div class="eyebrow">RFL  /  ${t('Trainingszentrum','Practice centre')}</div>
-    <h1>${t('F1-Spiel','F1 Game')}</h1>
-    <div class="setup">
-      <div class="selection">
-        <div class="mode-pills">${Object.entries(modes()).map(([k,[name]])=>'<button data-mode="'+k+'" aria-pressed="'+(k===config.mode)+'">'+name+'</button>').join('')}</div>
-        <p id="modeTip">${modes()[config.mode][1]}</p>
-        <div class="options">
-        <label>Team<select id="teamSelect">${options(Racing.teams.map(([team],i)=>[i,team]),config.team)}</select></label>
-        <label id="lengthLabel">${t('Distanz','Distance')}<select id="lengthSelect">${options(['50%','25%','5','3'].map(d=>[d,d+(d.endsWith('%')?'':t(' Runden',' laps'))]),config.distance)}</select></label>
-        <label id="tyreLabel">${t('Startreifen','Starting tyre')}<select id="tyreSelect">${options([['S','Soft'],['M','Medium'],['H','Hard']],config.tyre)}</select></label>
-        <label id="lapLabel">${t('Stopp nach Runde','Stop after lap')}<select id="lapSelect"></select></label>
-        </div>
-        <button id="goDrive" class="drive-btn">${t('Training starten','Start practice')}  →</button>
-        <small>${t('Lenken, Gas und Bremse','Steer, accelerate and brake')}  ·  WASD / ↑ ↓ ← → / Touch</small>
-      </div>
-      <div class="briefing">
-        <div class="eyebrow">${t('Strecke','Circuit')} ${Racing.pad(state.index+1)} / 10</div>
-        <h2>${country(state.index)}</h2><p>${c.name}</p>
+    <div class="garage-head"><div class="eyebrow">RFL  /  ${t('Training','Practice')}  04</div><div class="pilot"><i></i><strong id="pilotName"></strong></div></div>
+    <div class="tabrail">${[t('Start','Start'),t('Renneinstellungen','Race settings'),t('Anleitungen','Instructions')].map((s,i)=>'<button data-tab="'+i+'"><small>0'+(i+1)+'</small>'+s+'</button>').join('')}</div>
+    <div class="showroom">
+      <div class="car-stage"><canvas id="carStage"></canvas>
+        <div class="car-title"><small>GRAND PRIX  /  ${Racing.pad(state.index+1)}</small><h1>${country(state.index)}</h1><p>${c.name}</p></div>
         <svg viewBox="${c.viewBox}" aria-hidden="true"><polygon points="${c.points}"/></svg>
-        <div class="pilot"><i></i><strong id="pilotName"></strong><span id="raceLength"></span></div>
+        <div class="team-tag"><i></i><b id="carName"></b><span id="raceLength"></span></div>
       </div>
+      <section id="launch">
+        ${label(t('Team','Team'),'teamSelect',Racing.teams.map(([team],i)=>[i,team]),config.team)}
+        ${label(t('Distanz','Distance'),'lengthSelect',['50%','25%','5','3'].map(d=>[d,d+(d.endsWith('%')?'':t(' Runden',' laps'))]),config.distance)}
+        <button id="goDrive" class="drive-btn">${t('Training starten','Start practice')} <span>→</span></button>
+      </section>
+      <section id="raceOptions" hidden><div class="options">
+        ${label(t('Übung','Session'),'modeSelect',Object.entries(modes()).filter(([k])=>k!=='wet').map(([k,[name]])=>[k,name]),config.mode)}
+        ${label(t('Teilnehmer','Grid'),'fieldSelect',[[0,t('Alleine','Solo')],[22,t('22 KI-Gegner','22 AI rivals')]],config.field)}
+        ${label(t('Wetter','Weather'),'weatherSelect',[['sun',t('Trocken','Dry')],['rain',t('Regen','Rain')],['change',t('Wechselhaft','Changing')]],config.weather)}
+        ${label(t('Kamera','Camera'),'viewSelect',[['chase',t('Verfolger','Chase')],['cockpit','Cockpit']],config.view)}
+        ${label(t('Startreifen','Starting tyre'),'tyreSelect',[['S','Soft'],['M','Medium'],['H','Hard']],config.tyre)}
+        ${label(t('Stopp nach Runde','Stop after lap'),'lapSelect',[],1)}
+        </div><div class="assists">${toggle('guide',t('Ideallinie','Racing line'))}${toggle('abs','ABS')}${toggle('tc',t('Traktionskontrolle','Traction control'))}</div>
+        <p id="modeTip"></p><button class="season-link garage-back">${t('Zurück zum Start','Back to start')} →</button>
+      </section>
+      <section id="guideBook" hidden>${instructions.map(([title,text],i)=>'<details '+(!i?'open':'')+'><summary>'+title+'</summary><p>'+text+'</p></details>').join('')}<button class="season-link garage-back">${t('Zurück zum Start','Back to start')} →</button></section>
     </div>`;
     $('pilotName').textContent=driver();
+    const st=$('carStage');
+    room=Paddock3D.create(st,null,state.index,true);
+    if(!room){st.classList.add('still');$('viewSelect').disabled=true;$('fieldSelect').disabled=true;config.view='chase';config.field=0}
+    const tabs=root.querySelectorAll('[data-tab]');
+    const page=i=>{
+      tabs.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tab===i));
+      ['launch','raceOptions','guideBook'].forEach((id,j)=>$(id).hidden=i!==j);
+      root.dataset.page=i;room?.draw(config.team);
+    };
+    tabs.forEach(b=>b.onclick=()=>page(+b.dataset.tab));
+    root.querySelectorAll('.garage-back').forEach(b=>b.onclick=()=>page(0));
     const update=()=>{
+      const solo=['pit','start','line'].includes(config.mode),pit=config.mode==='pit';
       root.style.setProperty('--paint',Racing.teams[config.team][1]);
-      $('lengthLabel').hidden=!['race','strategy','wet'].includes(config.mode);
-      $('tyreLabel').hidden=$('lapLabel').hidden=config.mode!=='strategy';
+      $('carName').textContent=Racing.teams[config.team][0];
+      $('lengthSelect').disabled=solo;
+      $('fieldSelect').disabled=solo||!room;
+      $('fieldSelect').value=solo?'0':String(config.field);
+      $('weatherSelect').disabled=pit;
+      $('tyreSelect').parentElement.hidden=$('lapSelect').parentElement.hidden=config.mode!=='strategy';
       config.lap=clamp(config.lap||Math.floor(laps()/2),1,laps()-1);
       $('lapSelect').innerHTML=options(Array.from({length:laps()-1},(_,j)=>[j+1,j+1]),config.lap);
-      $('raceLength').textContent=$('lengthLabel').hidden?modes()[config.mode][0]:laps()+t(' Runden',' laps');
+      $('raceLength').textContent=solo?modes()[config.mode][0]:laps()+t(' Runden',' laps')+'   /   '+(config.field?'22 '+t('Gegner','rivals'):t('Solo','Solo'));
+      $('modeTip').textContent=modes()[config.weather==='change'&&!pit&&config.mode==='race'?'wet':config.mode][1];
+      try{localStorage.setItem('rfl-training-v2',JSON.stringify(config))}catch{}
     };
-    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
-      config.mode=b.dataset.mode;
-      root.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',el===b));
-      $('modeTip').textContent=modes()[config.mode][1];update();
-    });
-    $('teamSelect').onchange=e=>{config.team=+e.target.value;try{localStorage.setItem('rfl-livery',config.team)}catch{}update()};
-    $('lengthSelect').onchange=e=>{config.distance=e.target.value;config.lap=0;update()};
-    $('tyreSelect').onchange=e=>{config.tyre=e.target.value};
-    $('lapSelect').onchange=e=>{config.lap=+e.target.value};
-    $('goDrive').onclick=begin;update();
+    for(const [id,key] of Object.entries({teamSelect:'team',lengthSelect:'distance',modeSelect:'mode',fieldSelect:'field',weatherSelect:'weather',viewSelect:'view',tyreSelect:'tyre',lapSelect:'lap',tc:'tc',abs:'abs',guide:'guide'})){
+      $(id).onchange=e=>{
+        config[key]=e.target.type==='checkbox'?e.target.checked:['team','field','lap'].includes(key)?+e.target.value:e.target.value;
+        if(key==='distance')config.lap=0;
+        if(key==='team')room?.draw(config.team);
+        if(key==='mode'&&config.mode==='line'){$('guide').checked=config.guide=true}
+        update();
+      };
+    }
+    $('goDrive').onclick=begin;update();page(0);
+    observer.observe(st);
   }
   function leaveFull(){
     expanded=false;
@@ -104,25 +144,31 @@
     return true;
   };
   window.addEventListener('rfl:clock',updateClock);
-  window.addEventListener('rfl:screen-changed',()=>{if(visible())menu();else if(g){reset();root.replaceChildren()}});
+  window.addEventListener('rfl:screen-changed',()=>{if(visible())menu();else if(root.childElementCount){reset();root.replaceChildren()}});
   window.addEventListener('rfl:language-changed',()=>{if(visible()&&!g)menu()});
   function begin(){
     if(!updateClock()||state.locked||state.index<0)return;
     cancelAnimationFrame(frame);held.clear();
+    room?.dispose();room=null;render?.dispose?.();
     const i=state.index,c=circuits[i],mode=config.mode;
     track=Track.build(c);
-    const key='rfl-pb-v1:'+i+':'+driver()+':'+mode;
-    g={mode,key,s:0,x:0,v:0,steer:0,brake:false,team:Racing.teams[config.team],lap:1,laps:laps(),lapTime:0,
-      elapsed:0,raceTime:0,water:0,wear:0,off:0,peak:0,phase:mode==='pit'?'pit':'lights',
-      rubber:mode==='strategy'?config.tyre:'M',lightsOut:3.2+Math.random()*1.8,best:Number(readSetting(key))||null,
+    const key='rfl-pb-v2:'+i+':'+driver()+':'+mode+':'+config.weather+':'+config.field;
+    const field=Handling.grid(['pit','line','start'].includes(mode)?0:config.field);
+    g={mode,key,field,s:0,x:field.length?-2.45:0,teamIndex:config.team,view:config.view,
+      weather:config.weather,guide:config.guide,tc:config.tc,abs:config.abs,lockTime:0,spinTime:0,
+      yaw:0,turn:0,frontSpin:0,rearSpin:0,slip:0,wheelAngle:0,pressure:0,throttle:0,v:0,steer:0,brake:false,team:Racing.teams[config.team],lap:1,laps:laps(),lapTime:0,
+      elapsed:0,raceTime:0,water:config.weather==='rain'?1:0,wear:0,off:0,peak:0,phase:mode==='pit'?'pit':'lights',
+      rubber:config.weather==='rain'?'W':mode==='strategy'?config.tyre:'M',lightsOut:3.2+Math.random()*1.8,best:Number(readSetting(key))||null,
       results:[],attempts:[],delay:0,penalty:0,split:0};
     const drawButton=(id,char,label)=>'<button type="button" id="'+id+'" aria-label="'+label+'" title="'+label+'">'+char+'</button>';
     const wasFull=expanded&&$('cockpit');
     if(!wasFull)root.innerHTML='<div id="cockpit"></div>';
     $('cockpit').innerHTML=`
       <canvas id="road"></canvas>
+      <div id="wheelView" hidden aria-hidden="true"><div id="wheelRim"><i></i><b></b><small></small></div></div>
+      <div id="dashPosition" hidden></div>
       <div class="dash"><div><strong id="lapInfo"></strong><span id="watch"></span><span id="record"></span></div>
-      <div class="tools">${drawButton('flagEnd','⚑',t('Training beenden','Finish practice'))}${drawButton('holdGame','Ⅱ','Pause')}${drawButton('fullGame',expanded?'×':'⛶',t('Vollbild','Full screen'))}</div></div>
+      <div class="tools">${drawButton('camBtn','◉',t('Kamera wechseln (C)','Switch camera (C)'))}${drawButton('flagEnd','⚑',t('Training beenden','Finish practice'))}${drawButton('holdGame','Ⅱ','Pause')}${drawButton('fullGame',expanded?'×':'⛶',t('Vollbild','Full screen'))}</div></div>
       <div class="race-banner" id="raceBanner"></div>
       <div class="mini-track"><svg viewBox="${c.viewBox}"><polygon points="${c.points}"/><circle fill="#fff" stroke="#fd3821" stroke-width="3" r="7"/></svg></div>
       <div id="tyreInfo"></div><div id="speed"></div>
@@ -131,8 +177,18 @@
       <button id="wetSwap" hidden></button><button id="pitTap" hidden><span><i></i></span><b></b></button>
       <div id="summary" hidden></div>`;
     document.body.classList.add('in-race');
-    $('cockpit').scrollIntoView({block:'center',behavior:'instant'});
-    render=Track.renderer($('road'),track,i);
+    const bar=document.querySelector('.bar');
+    const inset=getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0;
+    root.style.setProperty('--game-top',inset+'px');
+    window.scrollTo({top:Math.max(0,window.scrollY+$('cockpit').getBoundingClientRect().top-inset-5),behavior:'instant'});
+    render=Paddock3D.create($('road'),track,i);
+    if(!render){
+      render=Track.renderer($('road'),track,i);
+      $('camBtn').hidden=true;
+      g.view='chase';g.field=[];
+    }
+    $('camBtn').onclick=switchCamera;
+    $('camBtn').hidden=!!render.fallback||g.mode==='pit';
     render.resize();render.draw(g);hud();observer.disconnect();observer.observe($('road'));
     $('flagEnd').onclick=()=>end(false);$('fullGame').onclick=full;$('holdGame').onclick=pause;
     $('pitTap').onclick=tap;$('wetSwap').onclick=swap;
@@ -143,6 +199,12 @@
     $('cockpit').classList.toggle('pit-drill',mode==='pit');
     $('cockpit').classList.toggle('launch-drill',mode==='start');
     last=performance.now();frame=requestAnimationFrame(loop);
+  }
+  function switchCamera(){
+    if(!g||$('camBtn').hidden||g.phase==='end')return;
+    g.view=config.view=g.view==='chase'?'cockpit':'chase';
+    render.draw(g);if(!g.paused)hud();
+    $('wheelView').hidden=g.view!=='cockpit';
   }
   const keyMap={ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'left',ArrowRight:'right',KeyW:'gas',KeyA:'left',KeyS:'brake',KeyD:'right'};
   function release(id){held.delete(id);$(id)?.classList.remove('on')}
@@ -156,8 +218,9 @@
     if(e.key==='Escape'&&expanded){leaveFull();return}
     if(g.phase==='end')return;
     if(keyMap[e.code]){e.preventDefault();if(!e.repeat)press(keyMap[e.code])}
+    if(e.code==='KeyC'&&!e.repeat)switchCamera();
     if(e.code==='KeyP'&&!e.repeat)pause();
-    if(e.code==='Space'&&!e.repeat&&!g.paused&&(g.phase==='pit'||g.mode==='wet')){
+    if(e.code==='Space'&&!e.repeat&&!g.paused&&(g.phase==='pit'||g.weather==='change')){
       e.preventDefault();g.phase==='pit'?tap():swap();
     }
   });
@@ -182,34 +245,18 @@
   }
   const marker=()=>.5+.48*Math.sin((g.elapsed-g.delay)*(2.6+g.attempts.length*.6)-1.57);
   function swap(){
-    if(!g||g.paused||g.mode!=='wet'||g.phase!=='drive'||g.rubber==='W'||!updateClock())return;
+    if(!g||g.paused||g.weather!=='change'||g.phase!=='drive'||g.mode==='start'||g.rubber==='W'||!updateClock())return;
     g.swapped=g.water;g.rubber='W';g.wear=0;g.stop=2.5;
   }
 
   function drive(dt){
+    Handling.traffic(g,track,dt);
     if(g.stop>0){g.stop-=dt;g.raceTime+=dt;g.lapTime+=dt;g.v=0;return}
-    const gas=held.has('gas'),brake=held.has('brake');
-    if(gas&&g.reaction==null)g.reaction=Math.max(0,g.elapsed-g.lightsOut);
-    g.raceTime+=dt;g.lapTime+=dt;g.brake=brake;
-    if(g.mode==='wet')g.water=clamp((g.s/track.length-.12)*1.8,0,1);
-    const wet=g.rubber==='W';
-    const grip=(wet?.78+.13*g.water:1-.49*g.water)*(1-g.wear*.36);
-    const top=({S:93,M:89,H:85,W:78})[g.rubber]*grip;
-    const input=g.mode==='start'?0:Number(held.has('right'))-Number(held.has('left'));
-    g.steer+=(input-g.steer)*Math.min(1,dt*10);
-    const grass=Math.abs(g.x)>6.35;
-    if(grass)g.off+=dt;
-    const accel=brake?-31*grip:gas?15*grip*(1-.65*g.v/top):-5;
-    g.v=clamp(g.v+(accel-(grass?g.v*.95:0)-Math.max(0,g.v-top)*2)*dt,0,97);
-    g.peak=Math.max(g.peak,g.v);
-    const distance=g.v*dt,here=track.sample(g.s);
-    // Tangent-following steering assist. Excess entry speed pushes the car wide.
-    const excess=Math.max(0,g.v/(here.limit*grip)-.72);
-    const drift=g.mode==='start'?0:clamp(here.bend*excess*10,-.33,.33);
-    g.x+=distance*(g.steer*.265*grip-drift-.013*g.x);
-    if(Math.abs(g.x)>8.35){g.x=Math.sign(g.x)*8.35;g.v*=Math.pow(.92,dt*60)}
-    g.s+=distance;
-    if(g.mode==='strategy')g.wear=Math.min(1,g.wear+distance/track.length*({S:2.55,M:1.55,H:.94})[g.rubber]/g.laps);
+    if(held.has('gas')&&g.reaction==null)g.reaction=Math.max(0,g.elapsed-g.lightsOut);
+    g.raceTime+=dt;g.lapTime+=dt;
+    if(g.weather==='change')g.water=clamp((g.s/track.length-.12)*1.8,0,1);
+    const distance=Handling.move(g,track,held,dt);
+    if(g.mode==='strategy')g.wear=Math.min(1,g.wear+distance/track.length*({S:2.55,M:1.55,H:.94,W:1.25})[g.rubber]/g.laps);
     if(g.mode==='start'&&g.s>=100)return end(true);
     if(g.s>=g.lap*track.length){
       g.results.push(g.lapTime+(g.lap===1?g.penalty:0));
@@ -219,7 +266,7 @@
       }
       if(g.mode!=='line'&&g.lap>=g.laps)return end(true);
       if(g.mode==='strategy'&&g.lap===config.lap){
-        g.used=g.wear;g.rubber=g.rubber==='S'?'H':'S';g.wear=0;g.stop=2.5;
+        g.used=g.wear;g.rubber=g.rubber==='W'?'W':g.rubber==='S'?'H':'S';g.wear=0;g.stop=2.5;
       }
       g.split=g.elapsed+3;g.lap++;g.lapTime=0;
     }
@@ -231,6 +278,15 @@
   }
   const set=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
   function hud(){
+    const wheel=$('wheelView');
+    wheel.hidden=g.view!=='cockpit'||g.mode==='pit';
+    if(!wheel.hidden){
+      $('wheelRim').style.transform='rotate('+g.wheelAngle*2.85+'rad)';
+      wheel.querySelector('b').textContent=g.v<.1?'N':Math.min(8,1+Math.floor(g.v/12));
+      wheel.querySelector('small').textContent=Math.round(g.v*3.6)+' KM/H';
+    }
+    $('dashPosition').hidden=!g.field.length;
+    if(g.field.length)set('dashPosition','P'+(1+g.field.filter(a=>a.s>g.s).length)+' / 23');
     const lights=g.phase==='lights',pit=g.phase==='pit',line=g.mode==='line';
     set('lapInfo',pit?t('Boxenstopp','Pit stop')+' '+(g.attempts.length+1)+'/3':g.mode==='start'?'0 – 100 m':t('Runde ','Lap ')+g.lap+(line?'':' / '+g.laps));
     set('watch',pit?'':secs(g.lapTime));
@@ -238,8 +294,8 @@
     set('speed',Math.round(g.v*3.6)+' km/h');
     const dot=$('cockpit').querySelector('.mini-track circle'),p=track.sample(g.s);
     dot.setAttribute('cx',p.x*track.pathScale);dot.setAttribute('cy',-p.z*track.pathScale);
-    set('tyreInfo',g.rubber+' · '+Math.round((1-g.wear)*100)+'%'+(g.mode==='wet'?'   ☂ '+Math.round(g.water*100)+'%':g.mode==='strategy'?(g.used==null?'   PIT '+config.lap:'   PIT ✓'):''));
-    $('wetSwap').hidden=!(g.mode==='wet'&&g.rubber!=='W'&&!lights);
+    set('tyreInfo',g.rubber+' · '+Math.round((1-g.wear)*100)+'%'+(g.weather==='change'?'   ☂ '+Math.round(g.water*100)+'%':g.mode==='strategy'?(g.used==null?'   PIT '+config.lap:'   PIT ✓'):''));
+    $('wetSwap').hidden=!(g.weather==='change'&&g.rubber!=='W'&&!lights&&!pit&&g.mode!=='start');
     set('wetSwap',t('Regenreifen','Fit wets')+' · 2.5 s');
     $('pitTap').hidden=!pit;
     if(pit){
@@ -256,7 +312,8 @@
       const info=pit?t('Triff die grüne Zone','Hit the green zone'):
         g.stop>0?'PIT   '+g.stop.toFixed(1)+' s':
         g.elapsed<g.lightsOut+1.3?'GO!':g.split>g.elapsed?secs(g.results.at(-1)):
-        Math.abs(g.x)>6.35?t('Zurück auf die Strecke','Rejoin the track'):
+        g.lock?t('Räder blockieren','Lock-up'):g.slip>.3?t('Schlupf','Wheelspin'):
+        Math.abs(g.x)>6.55?t('Zurück auf die Strecke','Rejoin the track'):
         g.v>track.target(g.s)+2?t('Bremsen','Brake'):'';
       set('raceBanner',info);
     }
@@ -267,10 +324,18 @@
     while(dt>0&&g.phase!=='end'){const d=Math.min(dt,1/60);step(d);dt-=d}
     if(g.phase!=='end'){render.draw(g);hud();frame=requestAnimationFrame(loop)}
   }
-  const observer=new ResizeObserver(()=>{if(render&&g){render.resize();render.draw(g)}});
-  observer.observe(root);
+  const observer=new ResizeObserver(()=>{if(room)room.draw(config.team);if(render&&g){render.resize();render.draw(g)}});
+
   document.addEventListener('fullscreenchange',()=>{if(render&&g){render.resize();render.draw(g)}});
-  window.addEventListener('resize',()=>{if(render&&g){render.resize();render.draw(g)}});
+  window.addEventListener('resize',()=>{
+    if(!render||!g)return;
+    const bar=document.querySelector('.bar');
+    if(!expanded){
+      const inset=getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0;
+      root.style.setProperty('--game-top',inset+'px');
+    }
+    render.resize();render.draw(g);
+  });
   function end(done){
     if(!g||g.phase==='end'||!updateClock())return;
     g.phase='end';cancelAnimationFrame(frame);held.forEach(release);
@@ -291,7 +356,7 @@
       score=(g.raceTime+g.penalty).toFixed(3)+' s'+(g.penalty?' (+5 s)':'');
       plus=g.penalty?t('Frühstart. 5 Sekunden Zeitstrafe.','Jump start. 5 second penalty.'):t('Sauberer Start. Reaktion ','Clean launch. Reaction ')+Math.round(g.reaction*1000)+' ms';
       tip=g.penalty?t('Warte, bis alle fünf Lichter aus sind.','Wait until all five lights go out.'):t('Bleib bis zur 100-Meter-Marke gerade.','Stay straight through the 100 m mark.');
-    }else if(g.mode==='wet'){
+    }else if(g.weather==='change'){
       const onTime=g.swapped>=.27&&g.swapped<=.56;
       if(onTime)plus=t('Guter Wechsel bei ','Well timed swap at ')+Math.round(g.swapped*100)+'% ☂';
       tip=onTime?t('Auf nassem Asphalt früher bremsen.','Brake earlier in the wet.'):t('Wechsle bei etwa 40 % Nässe auf Regenreifen.','Switch to wets at around 40% water.');
@@ -299,8 +364,11 @@
       tip=g.used>.85?t('Plane den Stopp eine Runde früher.','Pit one lap earlier.'):g.wear>.85?t('Schone den zweiten Satz mit einem späteren Stopp.','Pit later to preserve the second set.'):t('Teste beim nächsten Mal einen weicheren Satz auf der kürzeren Etappe.','Try a softer compound on the shorter stint.');
       if(g.used<.85&&g.wear<.85)plus=t('Gut geplant. Beide Sätze hatten noch Reserven.','Good planning. Both sets had life left.');
     }
+    if(g.field.length)score='P'+(1+g.field.filter(a=>a.s>g.s).length)+' / 23 · '+score;
     if(g.penalty&&g.mode!=='start')score+='  (+5 s)';
     if(g.mode==='line'&&g.results.length)tip=t('Konstanz prüfen. Letzte Runde ','Check your consistency. Last lap ')+secs(g.results.at(-1))+t(' · Abstand zur Bestzeit ',' · Gap to personal best ')+(g.results.at(-1)-g.best).toFixed(3)+' s';
+    if(g.lockTime>1)tip=t('Blockierte Räder für ','Locked wheels for ')+g.lockTime.toFixed(1)+t(' s. Löse die Bremse vor dem Einlenken.',' s. Ease off the brakes before turning in.');
+    else if(g.spinTime>2)tip=t('Gib am Kurvenausgang dosierter Gas.','Apply throttle progressively on exit.');
     $('summary').hidden=false;
     $('summary').innerHTML='<div><div class="eyebrow">'+(complete?t('Training beendet','Practice complete'):t('Training gestoppt','Practice stopped'))+'</div><h2>'+score+'</h2><p>'+plus+'</p><p>'+tip+'</p><button class="drive-btn" id="retry">'+t('Nochmal','Retry')+'</button><button id="toMenu">'+t('Zur Garage','Garage')+'</button></div>';
     $('retry').onclick=begin;$('toMenu').onclick=menu;$('toMenu').focus({preventScroll:true});

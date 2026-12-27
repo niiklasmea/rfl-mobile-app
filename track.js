@@ -82,11 +82,11 @@ const Track = (() => {
       ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='italic 900 '+h*.79+'px Arial';
       ctx.fillText('RFL',x+w*.5,y+h*.78,w*.9);
     }
-    function backdrop(p,wet){
+    function backdrop(p,wet,time){
       box(wet?wetSky:sky,0,0,W,H);
       if(!wet){
-        circle('#fff7e133',W*.74,H*.17,H*.085);
-        circle('#fff8d8',W*.74,H*.17,H*.052);
+        circle('#fff7e133',W*(.55+.89*sin(time*.002+.25-Math.atan2(p.dx,p.dz))),H*.17,H*.085);
+        circle('#fff8d8',W*(.55+.89*sin(time*.002+.25-Math.atan2(p.dx,p.dz))),H*.17,H*.052);
       }
       const offset=Math.atan2(p.dx,p.dz);
       for(let l=0;l<3;l++){
@@ -118,7 +118,7 @@ const Track = (() => {
     }
     function world(g){
       const p=sample(g.s),cx=p.x+p.dz*g.x-p.dx*(base+1.6),cz=p.z-p.dx*g.x-p.dz*(base+1.6);
-      backdrop(p,g.water>.16);
+      backdrop(p,g.water>.16,g.elapsed);
       const project=(a,x,y=0)=>{
         const u=a.x+a.dz*x-cx,v=a.z-a.dx*x-cz,k=F/max(.24,u*p.dx+v*p.dz);
         return [W/2+(u*p.dz-v*p.dx)*k,horizon+(1.67-y)*k,k];
@@ -172,7 +172,7 @@ const Track = (() => {
           wall(0,.92,id%6<3?'#dce4e4':'#c73532');
           wall(.92,1.04,'#9babb0');
           const [x,y,k]=pa(side*9.85);
-          if(id%6===0&&k>2)title(x-1.6*k,y-2.25*k,3.2*k,1.42*k);
+          if(id%70===0&&k>2)title(x-1.6*k,y-2.25*k,3.2*k,1.42*k);
           if(id%3===0)box('#e4f0e9',x,y-1.25*k,.11*k,-1.7*k);
         }
         if(id===1){
@@ -181,12 +181,12 @@ const Track = (() => {
             poly((j+n)%2?'#f2f2eb':'#20202a',...[project(f,n*.5),project(f,(n+1)*.5),project(q,(n+1)*.5),project(q,n*.5)].map(v=>v.slice(0,2)));
           }
         }
-        if(id===7||id%119===85){
+        if(id===7){
           const [x,y,u]=pa(0);
           for(const d of [-1,1])box('#1e2939',x+d*8.6*u,y,.31*u,-6.8*u);
           title(x-9*u,y-7.5*u,18*u,2.7*u);
         }
-        if(g.mode==='line'&&odd){
+        if(g.guide&&odd){
           const x=clamp(a.bend*135,-3,3);
           band(x-.38,x+.38,g.v>track.target(i*step)+1?'#ff5743':'#74ffc8');
         }
@@ -274,7 +274,7 @@ const Track = (() => {
         ctx.stroke();
       }
     }
-    return {draw,resize};
+    return {draw,resize,fallback:true};
   }
   return {build,renderer,clamp};
 })();

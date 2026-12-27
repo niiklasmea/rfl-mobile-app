@@ -2,6 +2,19 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "rfl-1.5.5-training",
+      "publishedAt": "2026-12-27T19:11:14+01:00",
+      "title": {
+        "de": "RFL-APP 1.5.5",
+        "en": "RFL-APP 1.5.5"
+      },
+      "body": {
+        "de": "🏎️ Trainiere im F1-Spiel auf der nächsten Ligastrecke.\n⏱️ Der Countdown zeigt dir, wann das Rennen startet.\n🏁 Entdecke das Fahrer-Grid und das neue Design.",
+        "en": "🏎️ Practice on the next league circuit in the new F1 game.\n⏱️ Follow the countdown to race day.\n🏁 Explore the driver grid and the redesigned app."
+      },
+      "action": "practice"
+    },
+    {
       "id": "rfl-1.5.2-midnight",
       "publishedAt": "2026-12-26T11:00:35+01:00",
       "title": {
@@ -65,19 +78,6 @@
         "en": "🏁 Belgium on 13 Feb · Saudi Arabia on 20 Feb · Monaco removed\n🎬 New season trailer\n🖥️ Choose to keep running after closing the window · Phone alerts only on mobile"
       },
       "action": "calendar"
-    },
-    {
-      "id": "742cfec492b29b233e05491a0366aa37591f5d48",
-      "publishedAt": "2026-12-10T17:51:04+01:00",
-      "title": {
-        "de": "RFL-APP 1.4.6",
-        "en": "RFL-APP 1.4.6"
-      },
-      "body": {
-        "de": "🔴 Neues RFL-Logo in der ganzen App\n📱 Neues RFL-Symbol für den Startbildschirm. Der Abruf des Symbols wurde für bestehende Installationen korrigiert.",
-        "en": "🔴 New RFL logo throughout the app\n📱 New RFL Home Screen icon. Existing installations can fetch the updated icon through the original manifest address."
-      },
-      "action": "notifications"
     }
   ]
 }

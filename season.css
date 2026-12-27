@@ -1,0 +1,92 @@
+body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit}
+.bar .nav{position:relative;gap:clamp(12px,1.4vw,25px)}
+.bar .nav button{font-size:14px;font-weight:600;letter-spacing:-.02em;color:var(--muted);text-transform:none;white-space:nowrap;flex:none}
+.bar .nav button:is(:hover,.active){color:var(--text)}
+.bar .nav button.active::after{border-radius:8px;bottom:1px;height:2px}
+.bar .profile-name{font-size:10px;font-weight:600;letter-spacing:.025em}
+.bar .account-tools button{border-radius:13px}
+.footer{background:var(--panel);border-top:1px solid var(--line)}
+.footer .foot{display:flex;flex-direction:row;align-items:center;font-size:13px;letter-spacing:.01em;color:var(--muted);padding:24px 0 calc(24px + var(--safe-bottom))}
+.footer .foot b{gap:14px;font-size:15px;color:var(--text)}
+.footer .foot .foot-mark{width:63px;height:auto}
+.foot .app-version{font:600 12px/1.5 system-ui;color:var(--muted);border:1px solid var(--line);padding:4px 11px;border-radius:20px}
+.foot .app-version:before{content:'v'}
+.screen .founder{margin:18px 0 0;grid-template-columns:36% 1fr;border-radius:22px;overflow:hidden}
+.screen .portrait{min-height:290px}
+.screen .portrait img{object-position:center 73%}
+.screen .founder-copy{padding:clamp(23px,3vw,48px)}
+.screen .founder-copy h2,.screen .league-story h2,.screen .guide-heading h2{font-size:clamp(30px,3.55vw,52px);line-height:1.07;letter-spacing:-.055em}
+.screen .founder-copy h2 span,.screen .guide-item span{color:var(--flare)}
+.screen :is(.founder-copy,.league-story,.calendar-trailer-copy) p{font-size:clamp(15px,1.16vw,17px);line-height:1.65;color:var(--muted);margin:14px 0 0;max-width:70ch}
+.screen .guide-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.screen .guide-item{grid-column:span 2;display:block;padding:22px;background:var(--panel2);border:1px solid var(--line)}
+.screen .guide-item:nth-child(n+4){grid-column:span 3}
+.screen .guide-item span{display:block;font:italic 800 24px/1 Grid,sans-serif;margin-bottom:16px}
+.screen .guide-item b{font-size:17px;letter-spacing:-.02em}
+.screen .guide-item p{font-size:14px;color:var(--muted)}
+.screen .league-story{border-left:4px solid var(--flare)}
+#raceClock,.roster article,#garage .setup{border:1px solid var(--line);border-radius:20px;background:var(--panel);overflow:hidden}
+#raceClock{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:clamp(20px,3vw,38px);margin:0 0 18px;background:linear-gradient(115deg,var(--panel) 30%,color-mix(in srgb,var(--flare) 11%,var(--panel)))}
+#raceClock h2{font:italic 800 clamp(32px,3.5vw,55px)/1.1 Grid,system-ui;margin:9px 0 6px}
+#raceClock p{margin:0;color:var(--muted);font-size:14px}
+.digits{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1vw,14px);text-align:center}
+.digits div{border-radius:14px;background:var(--bg);padding:14px clamp(10px,1.6vw,26px)}
+.digits b{display:block;font:750 clamp(22px,3vw,44px)/1.15 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.digits small{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.digits div:last-child b{color:var(--flare)}
+#races .upcoming{border-color:var(--flare)}
+#routeStrip{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 10px}
+#routeStrip button{width:27px;height:28px;display:grid;place-items:center;padding:0;border:0;background:none;overflow:hidden}
+#routeStrip button:hover{transform:translateY(-3px)}
+#routeStrip svg,#routeStrip img{width:100%;height:auto;border-radius:3px}
+.season-link{background:none;border:0;font-size:14px;font-weight:700;color:var(--flare);padding:10px 0}
+.roster,#garage{padding:clamp(26px,4vw,60px) 0}
+.roster h1,#garage h1{font:800 italic clamp(38px,5vw,74px)/1.1 Grid,system-ui;letter-spacing:-.035em;margin:10px 0 26px}
+#lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.roster article{padding:0 20px 7px;background:linear-gradient(150deg,color-mix(in srgb,var(--team) 12%,var(--panel)),var(--panel) 58%)}
+.roster header,.seat{display:flex;align-items:center;gap:14px;padding:12px 0}
+.roster header{padding:20px 0}
+.roster header i{height:20px;width:7px;transform:skewX(-19deg);background:var(--team)}
+.roster header h2{font-size:21px;letter-spacing:-.035em;margin:0}
+.roster header small{margin-left:auto;color:var(--muted);font:800 italic 16px Grid}
+.seat{border-top:1px solid var(--line);font-size:17px;letter-spacing:-.02em}
+.headshot{position:relative;overflow:hidden;flex:none;width:70px;aspect-ratio:1;border-radius:16px;background:var(--panel2)}
+.headshot img{max-width:none;position:absolute;height:auto;pointer-events:none}
+:is(#settingsDialog,#friendsDialog,#notificationsDialog) [role=dialog]{border-radius:24px;border:1px solid var(--line);background:linear-gradient(155deg,color-mix(in srgb,var(--panel),var(--flare) 6%),var(--panel) 200px);box-shadow:0 25px 100px #0006;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+:is(.friends-heading,.settings-heading){display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:20px}
+:is(.friends-heading,.settings-heading) h2{font-size:clamp(21px,5.6vw,34px);line-height:1.16;letter-spacing:-.045em}
+:is(.friends-heading,.settings-heading) .eyebrow{font-size:10px;color:var(--muted)}
+:is(.friends-heading,.settings-heading) button{width:36px;height:36px;flex:none;border-radius:50%;background:var(--panel2);font-size:22px}
+:is(.settings-panel,.friends-panel) :is(.settings-profile-row,.theme-setting,.minimize-option,.friends-code-card,.friends-config-note,.friends-add-form,.app-news-item,.friend-row,.friends-privacy-toggle){border-radius:15px;padding:15px;background:var(--panel2);border:1px solid var(--line)}
+:is(.settings-panel,.friends-panel) .settings-input{background:var(--bg);font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+:is(.settings-panel,.friends-panel) .settings-input:focus{border-color:var(--flare)}
+:is(.friends-panel,.settings-panel) :is(.btn,.friends-label,.settings-label){font-size:13px;text-transform:none;letter-spacing:0;font-weight:650}
+:is(.settings-panel,.friends-panel) :is(.minimize-option small,.theme-copy small,.friends-empty,.app-news-item p,.friends-intro){font-size:13px;line-height:1.55;color:var(--muted)}
+:is(.friends-panel,.settings-panel) input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--flare)}
+.friends-panel .news-heading h3{font-size:16px;letter-spacing:-.02em}
+.friends-panel .app-news-item{border-left:3px solid var(--flare)}
+@media(max-width:1210px){.bar .design-trigger span{display:none}.bar .nav button{font-size:13px}.bar .nav{gap:13px}}
+@media(max-width:1000px){
+  .bar{flex-wrap:wrap;height:auto;row-gap:0;padding-block:calc(var(--safe-top) + 8px) 0}
+  .bar .nav{order:3;display:flex;width:100%;justify-content:space-between;gap:18px;overflow-x:auto;scrollbar-width:none}
+  .bar .nav button{min-height:44px;font-size:14px}
+  .bar .nav button.active::after{bottom:0}
+  #lineup{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .screen .guide-item{grid-column:span 3}.screen .guide-item:last-child{grid-column:span 6}
+}
+@media(max-width:760px){
+  .bar .nav{display:grid;grid-template-columns:repeat(12,1fr);gap:0;overflow:visible;padding:4px 0}
+  .bar .nav button{grid-column:span 3;min-height:34px;padding:5px 0;font-size:clamp(11px,3.25vw,14px);border-radius:9px}
+  .bar .nav button:nth-child(n+5){grid-column:span 4}
+  .bar .nav button.active{background:color-mix(in srgb,var(--flare) 13%,var(--panel));color:var(--flare)}
+  .bar .nav button.active::after{display:none}
+  .screen .founder{grid-template-columns:1fr}
+  .screen .portrait{min-height:225px}
+  #raceClock{align-items:flex-start;flex-direction:column;gap:16px}
+  .digits{width:100%}.digits div{padding:10px 4px}
+  .screen .guide-grid{display:flex;flex-direction:column}
+  .footer .foot{gap:8px;flex-wrap:wrap}
+  .footer .foot>span[data-i]{order:3;width:100%;font-size:12px}
+}
+@media(max-width:620px){#lineup{grid-template-columns:1fr;gap:12px}.headshot{width:62px}}

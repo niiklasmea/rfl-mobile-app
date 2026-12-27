@@ -1,4 +1,19 @@
 [
+  {
+    "id": "rfl-1.5.5-training",
+    "versions": [
+      "1.5.5"
+    ],
+    "title": {
+      "de": "RFL-APP 1.5.5",
+      "en": "RFL-APP 1.5.5"
+    },
+    "body": {
+      "de": "🏎️ Trainiere im F1-Spiel auf der nächsten Ligastrecke.\n⏱️ Der Countdown zeigt dir, wann das Rennen startet.\n🏁 Entdecke das Fahrer-Grid und das neue Design.",
+      "en": "🏎️ Practice on the next league circuit in the new F1 game.\n⏱️ Follow the countdown to race day.\n🏁 Explore the driver grid and the redesigned app."
+    },
+    "action": "practice"
+  },
   { "versions": ["1.5.4"], "silent": true },
   {
     "id": "rfl-1.5.3-garage",

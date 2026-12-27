@@ -38,6 +38,8 @@
   const EMPTY = { friends: [], incoming: [], outgoing: [] };
   let mode = "signin";
   let activeUserId = null;
+  let driverUsername = "";
+  window.rflDriverName = () => driverUsername;
   let activityTimer = 0;
   let refreshTimer = 0;
   let modalOpen = false;
@@ -217,6 +219,7 @@
       rotateForm.parentElement.open = false;
       rotateMessage.textContent = "";
       activeUserId = null;
+      driverUsername = "";
       incomingRequestIds = null;
       clearInterval(activityTimer);
       clearInterval(refreshTimer);
@@ -233,6 +236,7 @@
     if (activeUserId !== user.id) {
       if (activeUserId) clearCode();
       activeUserId = user.id;
+      driverUsername = "";
       void updateCodeHint(user.id);
       incomingRequestIds = null;
       void loadAccountProfile(true);
@@ -267,7 +271,7 @@
     }
     document.getElementById("myFriendCode").textContent = data.friend_code;
     document.getElementById("shareActivity").checked = data.activity_visible !== false;
-    friendUsernameInput.value = data.username || "";
+    friendUsernameInput.value = driverUsername = data.username || "";
     try { localStorage.setItem(profileUsernameKey, data.username || ""); } catch {}
     if (useServerProfile) {
       try {
@@ -297,7 +301,7 @@
     }
     if (normalizedUsername) {
       try { localStorage.setItem(profileUsernameKey, normalizedUsername); } catch {}
-      friendUsernameInput.value = normalizedUsername;
+      friendUsernameInput.value = driverUsername = normalizedUsername;
     }
     if (modalOpen) await refreshFriends();
     return true;
@@ -482,7 +486,7 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "btn ghost small";
-      button.textContent = t({ home: "navHome", calendar: "navCalendar", about: "navAbout", apply: "navApply", settings: "settingsTitle", friends: "friendsTitle" }[item.action] || "navHome");
+      button.textContent = t({ home: "navHome", practice: "simTitle", calendar: "navCalendar", about: "navAbout", apply: "navApply", settings: "settingsTitle", friends: "friendsTitle" }[item.action] || "navHome");
       button.addEventListener("click", () => {
         closeNotifications();
         if (item.action === "friends") openFriends();

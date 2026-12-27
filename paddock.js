@@ -14,15 +14,17 @@
   function map(c) {
     return '<svg class="layout-map" viewBox="'+c.viewBox+'" aria-hidden="true"><polygon points="'+c.points+'"/></svg>';
   }
+  const times = Racing.schedule(races);
+  let lastRace;
   function nextRace(){
-    const today = new Date();
-    today.setHours(0,0,0,0);
-    const i = races.findIndex((_,index)=>date(index)>=today);
+    const {index:i,locked} = Racing.status(times);
+    lastRace=i+":"+locked;
     const n = i < 0 ? races.length-1 : i;
-    const label = i<0 ? t('Saisonfinale','Season finale') : i===0 ? t('Saisonstart','Season opener') : t('Nächstes Rennen','Next race');
+    const label = locked ? t('Rennen läuft','Race in progress') : i<0 ? t('Saisonfinale','Season finale') : i===0 ? t('Saisonstart','Season opener') : t('Nächstes Rennen','Next race');
     $('nextRace').innerHTML = map(circuits[n])+'<span><small>'+label+' · '+shortDate(n)+'</small><b>'+country(n)+'</b></span>';
     $('nextRace').onclick = () => openCircuit(n);
   }
+  window.addEventListener("rfl:clock",({detail:d})=>{if(lastRace!==d.index+":"+d.locked)nextRace()});
   window.renderCalendar = () => {
     $('races').innerHTML = circuits.map((c,i) =>
       '<button class="race" type="button" aria-haspopup="dialog" data-track="'+i+'">'+
@@ -52,7 +54,7 @@
     const credits=c.images.map((img,n)=>'<p>'+external(img.link,t('Foto ','Photo ')+(n+1))+' · '+img.author+' · '+
       (img.licenseURL ? external(img.licenseURL,img.license) : img.license)+'</p>').join('');
     body.innerHTML=
-      '<div class="track-heading"><small>'+day+'</small><h2 id="circuitTitle">'+flag(i)+country(i)+'</h2><p>'+c.name+' · '+c.city+'</p></div>'+
+      '<div class="track-heading"><small>'+day+' · 20:00 Berlin</small><h2 id="circuitTitle">'+flag(i)+country(i)+'</h2><p>'+c.name+' · '+c.city+'</p></div>'+
       '<div class="track-views"><figure><button class="zoom-photo" aria-label="'+t('Foto vergrößern','Enlarge photo')+'" aria-pressed="false"><img src="./'+c.images[0].path+'" alt="'+c.name+'"><span aria-hidden="true">⤢</span></button>'+
       (c.images.length>1 ? '<button class="swap-photo">1 / '+c.images.length+' →</button>':'')+
       '</figure><div class="map-box">'+map(c)+'<small>'+notes[0]+'</small></div></div>'+

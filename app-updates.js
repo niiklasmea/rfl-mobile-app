@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const allowedActions = new Set(["home", "calendar", "about", "apply", "settings", "friends"]);
+  const allowedActions = new Set(["home", "practice", "calendar", "about", "apply", "settings", "friends"]);
   let account = "guest";
   let entries = [];
   let polling = false;

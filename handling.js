@@ -210,7 +210,7 @@ const Handling=(()=>{
     g.slip=approach(g.slip,g.tc?max(0,excess-.65)*clamp(lateral/18,0,.28)*abs(g.steer):excess,dt*(excess>g.slip?22:9));
     const revTarget=g.missed>0?14700:14700*rev+6000*g.slip;
     g.rpm=approach(g.rpm,clamp(revTarget,3800+g.throttle*1300,15000),dt*16);
-    const limit=min(front/bias,rear/(1-bias),17+.0044*v2);
+    const limit=min(front/bias,rear/(1-bias),(17+.0044*v2)*compound*(1-.18*g.water-.20*g.wear));
     g.absActive=g.abs&&speed>3&&braking>limit*.94;
     g.lock=!g.abs&&speed>3&&braking>limit*1.03;
     const slowing=min(braking,limit)*(g.lock?.64:g.absActive?.93+.024*sin(g.elapsed*80):1);

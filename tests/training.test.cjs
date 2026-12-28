@@ -270,7 +270,9 @@ test('sustained braking takes longer with locked fronts and on wet slicks',()=>{
   };
   const clean=brakingRun({}),locked=brakingRun({abs:false});
   assert.ok(locked.s>clean.s&&locked.skids.length>0&&locked.lockTime>0);
-  assert.ok(brakingRun({water:1}).s>brakingRun({water:1,rubber:'W'}).s);
+  const wet=brakingRun({water:1,rubber:'W'});
+  assert.ok(brakingRun({water:1}).s>wet.s&&wet.s>clean.s);
+  assert.ok(brakingRun({rubber:'H'}).s>brakingRun({rubber:'S'}).s);
 });
 test('AI gives a stationary driver room and completes the opening lap at race pace',()=>{
   const t=build(circuits[0]);

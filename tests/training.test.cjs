@@ -58,20 +58,71 @@ test('traction, brake lock and independent wheel rotation',()=>{
  assert.ok(lock.s>abs.s);
 });
 test('the 22-car AI grid races the player and advances across a whole lap',()=>{
- const g=car({field:handling.grid(22),x:-2.45}),t=build(circuits[0]);
+ const g=car({field:handling.grid(22),x:-2.45,steeringAid:true}),t=build(circuits[0]);
  assert.equal(g.field.filter(a=>a.s>0).length,11);
  assert.equal(handling.grid(0).length,0);
  const gas=new Set(['gas']);
- for(let i=0;i<10000&&g.s<t.length;i++){
+ for(let i=0;i<24000&&g.s<t.length;i++){
    g.elapsed=g.raceTime=i/60;
+   const ahead=t.sample(g.s+10);gas.delete('right');gas.delete('left');
+   const turn=ahead.bend*11-g.yaw*.82-g.x*.045;
+   if(Math.abs(turn)>.08)gas.add(turn>0?'right':'left');
    handling.traffic(g,t,1/60);handling.move(g,t,gas,1/60);
  }
  assert.ok(g.s>=t.length&&g.off>0);
  assert.ok(g.field.every(a=>a.s>1000&&Number.isFinite(a.v)&&Number.isFinite(a.x)));
 });
-test('1.5.6 has no entry in bell, push or Discord',()=>{
+test('1.5.6 and 1.5.7 have no entry in bell, push or Discord',()=>{
  const {splitNews}=require('../scripts/group-news.cjs');
  const groups=require('../release-groups.json');
  const previous=[{releaseVersion:'1.5.5',publishedAt:'2026-12-27T18:11:14Z'}];
- assert.deepEqual(splitNews([{releaseVersion:'1.5.6'},...previous],groups),splitNews(previous,groups));
+ assert.deepEqual(splitNews([{releaseVersion:'1.5.7'},{releaseVersion:'1.5.6'},...previous],groups),splitNews(previous,groups));
+});
+
+test('coasting with no steering preserves the world heading through a bend',()=>{
+ const t=build(circuits[0]);
+ let s=0;
+ for(let i=0;i<t.length;i+=5)if(Math.abs(t.sample(i).bend)>Math.abs(t.sample(s).bend))s=i;
+ const g=car({s,v:18}),start=t.sample(s);
+ for(let i=0;i<24;i++)handling.move(g,t,new Set(),1/60);
+ const p=t.sample(g.s);
+ const change=Math.atan2(p.dx*start.dz-p.dz*start.dx,p.dx*start.dx+p.dz*start.dz);
+ assert.ok(Math.abs(g.yaw)>.01);
+ assert.ok(Math.abs(g.yaw+change)<1e-6);
+});
+test('manual shifts, limits, independent tyre wear, impact damage and fastest lap',()=>{
+ const g=car({manual:true}),t=build(circuits[0]);
+ for(let i=0;i<240;i++)handling.move(g,t,new Set(['gas']),1/60);
+ assert.equal(g.gear,1);
+ assert.ok(g.v>26&&g.v<28);
+ handling.shift(g,1);handling.shift(g,1);
+ assert.equal(g.gear,2);
+ for(let i=0;i<42;i++)handling.move(g,t,new Set(['gas','right']),1/60);
+ assert.ok(g.v>28&&new Set(g.tyres).size===4);
+ handling.shift(g,-1);assert.equal(g.gear,2);
+ g.v=20;handling.shift(g,-1);assert.equal(g.gear,1);
+ handling.impact(g,'left',16);assert.ok(g.damage.left>0&&g.damage.right===0);
+ handling.fastest(g,99,-1);handling.fastest(g,101,7);
+ assert.equal(g.fastest.id,-1);
+ handling.fastest(g,97,5);assert.equal(g.fastest.id,5);
+});
+test('a jump start moves off the line before lights out but cannot pass through another car',()=>{
+ const t=build(circuits[0]),g=car({phase:'lights',field:handling.grid(22),x:-2.45,penalty:5});
+ for(let i=0;i<120;i++){
+   handling.traffic(g,t,1/60);handling.move(g,t,new Set(['gas']),1/60);
+ }
+ // The nearest car in our column is 16 metres up the grid.
+ assert.ok(Math.abs(g.s-(16-5.35))<.05);
+ assert.ok(g.damage.nose>0);
+ assert.ok(g.field.every(a=>a.v===0));
+});
+test('each garage backdrop is packaged for offline use',()=>{
+ const sw=fs.readFileSync(require.resolve('../service-worker.js'),'utf8');
+ for(const c of circuits){
+   assert.ok(c.images.length);
+   for(const p of c.images){
+     assert.ok(sw.includes('./'+p.path));
+     assert.ok(fs.existsSync(require.resolve('../'+p.path)));
+   }
+ }
 });

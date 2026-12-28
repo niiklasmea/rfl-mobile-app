@@ -117,11 +117,12 @@ const Track = (() => {
       }
     }
     function world(g){
-      const p=sample(g.s),cx=p.x+p.dz*g.x-p.dx*(base+1.6),cz=p.z-p.dx*g.x-p.dz*(base+1.6);
+      const p=sample(g.s),angle=Math.atan2(p.dx,p.dz)+g.yaw*.8;
+      const dx=sin(angle),dz=cos(angle),cx=p.x+p.dz*g.x-dx*(base+1.6),cz=p.z-p.dx*g.x-dz*(base+1.6);
       backdrop(p,g.water>.16,g.elapsed);
       const project=(a,x,y=0)=>{
-        const u=a.x+a.dz*x-cx,v=a.z-a.dx*x-cz,k=F/max(.24,u*p.dx+v*p.dz);
-        return [W/2+(u*p.dz-v*p.dx)*k,horizon+(1.67-y)*k,k];
+        const u=a.x+a.dz*x-cx,v=a.z-a.dx*x-cz,k=F/max(.24,u*dx+v*dz);
+        return [W/2+(u*dz-v*dx)*k,horizon+(1.67-y)*k,k];
       };
       const start=Math.floor(g.s/step)-1;
       let end=start;
@@ -194,7 +195,7 @@ const Track = (() => {
     }
     // Rear suspension, slicks and aero are projected in the car's local coordinate frame.
     function car(g){
-      const yaw=g.steer*.13;
+      const yaw=g.yaw*.2;
       function v(x,y,z){
         const k=F/(base+z*cos(yaw)-x*sin(yaw));
         return [W*.5+(x*cos(yaw)+z*sin(yaw))*k,horizon+(1.67-y)*k];

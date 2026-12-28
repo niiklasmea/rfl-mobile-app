@@ -22,6 +22,8 @@ const APP_FILES = [
   "./assets/vendor/space.woff2",
   "./paddock3d.js",
   "./handling.js",
+  "./motors.js",
+  "./telemetry.css",
   "./training.js",
   "./assets/grid-2027.png",
   "./assets/rfl-grid-153.webp",

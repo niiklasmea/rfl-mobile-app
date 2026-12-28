@@ -1,6 +1,6 @@
 {
   "name": "rfl-app",
-  "version": "1.5.6",
+  "version": "1.5.7",
   "description": "RFL-APP · F1 League Season 4",
   "main": "desktop/main.cjs",
   "author": "RFL",
@@ -61,6 +61,8 @@
           "track.js",
           "paddock3d.js",
           "handling.js",
+          "motors.js",
+          "telemetry.css",
           "training.js",
           "help.js",
           "trailer-player.js",

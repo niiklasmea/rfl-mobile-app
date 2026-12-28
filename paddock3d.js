@@ -177,6 +177,7 @@ const Paddock3D=(()=>{
       const part=mesh(o,new T.ExtrudeGeometry(shape,{depth:.014,bevelSegments:2,bevelSize:.007,bevelThickness:.004}),carbon,d*.948,.091,-2.548);
       part.rotation.y=-PI/2;
     }
+    const haloRadius=.039,pillarRadius=.033;
     function createCar(id,detail){
       const o=group(scene),[paint,trim]=paintSets[id],wheels=[],turns=[],livery=[],badges=[],aero=[],noseParts=[];
       const wraps=[],cockpitParts=[];
@@ -212,8 +213,8 @@ const Paddock3D=(()=>{
         cyl(o,black,0,.735,-.075,.264,.05).scale.z=.39;
         const helmet=mesh(o,new T.SphereGeometry(.157,20,14),trim,0,.813,-.044);
         painted(helmet);
-        const halo=tube(o,carbon,[[-.325,.78,.26],[-.33,.93,-.25],[0,.932,-.53],[.33,.93,-.25],[.325,.78,.26]],.027);
-        const pillar=rod(o,carbon,[0,.64,-.53],[0,.934,-.53],.023);
+        const halo=tube(o,carbon,[[-.325,.78,.26],[-.33,.93,-.25],[0,.932,-.53],[.33,.93,-.25],[.325,.78,.26]],haloRadius);
+        const pillar=rod(o,carbon,[0,.64,-.53],[0,.934,-.53],pillarRadius);
         cockpitParts.push(halo,pillar);
         const visor=mesh(o,halfMirror,smokeGlass,0,.844,-.088);visor.scale.set(.159,.066,.148);
         for(const y of [.804,.885]){
@@ -232,10 +233,10 @@ const Paddock3D=(()=>{
         box(o,glass,0,.84,-.17,.23,.058,.103);
         box(o,black,0,.946,.375,.182,.113,.044);
         box(o,carbon,0,1.085,.49,.332,.048,.065);
-        rod(o,carbon,[0,.64,-.53],[0,.934,-.53],.023);
+        rod(o,carbon,[0,.64,-.53],[0,.934,-.53],pillarRadius);
         for(const d of [-1,1]){
-          rod(o,carbon,[0,.934,-.53],[d*.328,.924,-.24],.026);
-          rod(o,carbon,[d*.328,.924,-.24],[d*.301,.767,.28],.026);
+          rod(o,carbon,[0,.934,-.53],[d*.328,.924,-.24],haloRadius);
+          rod(o,carbon,[d*.328,.924,-.24],[d*.301,.767,.28],haloRadius);
           rod(o,carbon,[d*.33,.64,-.45],[d*.64,.77,-.49],.019);
           painted(box(o,paint,d*.634,.782,-.49,.195,.093,.083));
           painted(box(o,trim,d*.55,.21,-2.62,.82,.04,.16));

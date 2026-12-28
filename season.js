@@ -7,11 +7,9 @@
     navHome:['Start','Home'],navAbout:['Liga','League'],navCalendar:['Rennkalender','Calendar'],navApply:['Bewerbung','Apply'],
     leagueStoryP2:['Am Samstagabend zählt jede Entscheidung. Gehst du in der ersten Runde auf Angriff oder hältst du dich aus dem Gedränge heraus? Bleibst du eine Runde länger draußen, wenn der Fahrer vor dir an die Box fährt? Über zehn Rennen entscheidet oft die Konstanz. Ein sauber herausgefahrener Punkt kann am Saisonende genauso wichtig sein wie ein Sieg.','Saturday nights are about decisions. Do you attack on lap one or stay clear of traffic? When the car ahead pits, do you stay out another lap? Across ten races, consistency matters. A hard-earned point can count as much as a win at the end of the season.'],
     leagueStoryP3:['Die Woche vor dem Rennen','Race week'],
-    leagueStoryP4:['Im Rennkalender findest du das Streckenlayout, Fotos und Tipps für die nächste Runde. Im F1-Spiel kannst du dich mit der Kurvenfolge vertraut machen, einen Start üben oder die Reifenwahl ausprobieren. Im Discord besprechen wir die Rennen und halten dich über kurzfristige Änderungen auf dem Laufenden.','Open the calendar for track maps, photos and tips. Get a feel for the sequence of corners, practise launches or test tyre choices in the F1 game. Our Discord is where we discuss races and share last-minute changes.'],
+    leagueStoryP4:['Im Rennkalender findest du das Streckenlayout, Fotos und Tipps für die nächste Runde. Im F1-Spiel kannst du dich mit der Kurvenfolge vertraut machen, einen Start üben oder Boxenstopps trainieren. Im Discord besprechen wir die Rennen und halten dich über kurzfristige Änderungen auf dem Laufenden.','Open the calendar for track maps, photos and tips. Get a feel for the sequence of corners, practise launches or train pit stops in the F1 game. Our Discord is where we discuss races and share last-minute changes.'],
     leagueStoryP5:['Dein Platz im Team','Your place on the team'],
     leagueStoryP6:['Auf dem Grid stehen elf Teams mit je zwei Plätzen. Tauscht vor dem Rennen Bremspunkte und Setups aus und sprecht eure Strategie ab. Auf der Strecke seid ihr auch mal direkte Gegner. Gebt euch den Platz, den ihr selbst beim Überholen braucht.','Eleven teams share the grid, with two seats each. Swap braking points and setups and talk strategy before the start. Sometimes your closest rival is your teammate. Give each other the room you would want when overtaking.'],
-    leagueStoryP7:['Nach der Zielflagge','After the flag'],
-    leagueStoryP8:['Zur Liga gehören auch die Gespräche danach. Wir schauen uns spannende Duelle noch einmal an und klären strittige Szenen mit der Rennleitung. Du möchtest selbst dabei sein? Schau ins Fahrer-Grid und stell dich über die Bewerbung vor.','The conversation after the race is part of the league too. We revisit close battles and take disputed moments to race control. Want to join us? Check the driver grid and introduce yourself through the application page.'],
     founderP3:['Den Discord-Server der RFL habe ich selbst aufgebaut. Ich wollte einen Ort, an dem wir uns vor dem Start verabreden und nach dem Rennen noch über genau die eine Kurve reden können, die alles verändert hat.','I built the RFL Discord server myself. I wanted a place to meet before lights out and talk afterwards about that one corner that changed everything.'],
     founderP4:['Aus der Zeit als Fahrer weiß ich, wie viel Vorbereitung in einem Samstag steckt. Deshalb sind mir klare Absprachen genauso wichtig wie enge Duelle. Wer zum ersten Mal mitfährt, soll sich vom ersten Abend an als Teil der Liga fühlen.','My time behind the wheel taught me how much work goes into a Saturday. Clear communication matters to me as much as close racing. I want a first-time driver to feel part of the league from the very first night.'],
     driverGrid:['Fahrer-Grid','Driver-Grid'],simTitle:['F1-Spiel','F1 Game'],
@@ -42,7 +40,7 @@
   for(const i of [3,4,2])paragraph(founder,'founderP'+i);
   paragraph(story,'leagueStoryP2');
   const columns=document.createElement('div');columns.className='league-columns';story.append(columns);
-  for(const i of [3,5,7]){
+  for(const i of [3,5]){
     const cell=document.createElement('section');columns.append(cell);
     paragraph(cell,'leagueStoryP'+i,'h3');paragraph(cell,'leagueStoryP'+(i+1));
   }
@@ -52,7 +50,7 @@
   }
   $('lineup').innerHTML=Racing.teams.map(([team,color,,...drivers],i)=>
     '<article style="--team:'+color+'"><header><i></i><h2>'+team+'</h2><small>'+Racing.pad(i+1)+'</small></header>'+
-    drivers.map(([name,x,y,size])=>'<div class="seat"><div class="headshot" aria-hidden="true"><img src="./assets/grid-2027.png" loading="lazy" decoding="async" alt="" style="width:'+400000/size+'%;left:'+(50-x*100/size)+'%;top:'+(-y*100/size)+'%"></div><strong>'+name+'</strong></div>').join('')+'</article>').join('');
+    drivers.map(([name,x,y,size])=>'<div class="seat"><div class="headshot" aria-hidden="true" data-portrait="'+name+'"><span class="portrait-window"><img src="./assets/grid-2027.png" loading="lazy" decoding="async" alt="" style="width:'+400000/size+'%;left:'+(50-x*100/size)+'%;top:'+(-y*100/size)+'%"></span></div><strong>'+name+'</strong></div>').join('')+'</article>').join('');
   $('routeStrip').innerHTML=races.map((r,i)=>'<button data-round="'+i+'">'+flags[r[1]]+'</button>').join('');
   $('routeStrip').onclick=e=>{
     const b=e.target.closest('button');

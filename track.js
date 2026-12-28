@@ -31,22 +31,57 @@ const Track = (() => {
     path.forEach((p,i)=>{
       const a=at(i-3),b=at(i+3);
       p.bend=Math.atan2(b.dx*a.dz-b.dz*a.dx,b.dx*a.dx+b.dz*a.dz)/(6*step);
-      p.limit=clamp(Math.sqrt(42/(Math.abs(p.bend)+.002)),18,89);
     });
+    // In Bahrain, use the turn-ins, apexes and exits visible in the supplied lap.
+    // Metres along our centreline, lateral offset (+ right), optional apex speed in km/h.
+    const bahrain=c.name==='Bahrain International Circuit';
+    const markers=[
+      [0,-3.9],[455,-4.75],[497,-4.25],[568,4.35,85],[608,1.6],[674,-4.45,140],
+      [784,4.2,215],[970,-3],[1275,-4.65],[1372,4.45,115],[1485,-4.4],
+      [1560,-3.6],[1662,-3.9],[1732,4.2,157],[1856,-4.35,181],[1930,.8],
+      [2039,-4.7],[2115,4.45,93],[2205,-4.35],[2410,4.15],[2495,-2.8,161],
+      [2538,1.6],[2583,-4.5,72],[2662,4.65],[3160,4.7],[3234,4.6],
+      [3306,-4.55,145],[3400,3.8],[3490,-3.8,224],[3600,-4.3],
+      [3712,4.2,205],[3865,-4.5],[3910,-4.1],[3979,4.45,127],[4105,-4.45],
+      [4640,-4.65],[4700,-4.1],[4770,4.4,116],[4850,-4.5],[4970,-4.55],[c.meters,-3.9]
+    ];
+    // Other circuits use a smoothed inside line with room on the outside for turn-in.
+    const offsets=path.map((p,j)=>clamp(250*p.bend-175*at(j+19).bend-135*at(j-17).bend,-4.8,4.8));
+    let marker=0;
+    for(let i=0;i<count;i++){
+      const p=at(i),s=i*step;
+      if(bahrain){
+        while(s>markers[marker+1][0])marker++;
+        const [x,a]=markers[marker],[y,b]=markers[marker+1],u=(s-x)/(y-x);
+        p.line=a+(b-a)*u*u*(3-2*u);
+      }else{
+        p.line=0;
+        for(let k=-8;k<=8;k++)p.line+=offsets[(i+k+count)%count]*(9-Math.abs(k))/81;
+      }
+      p.limit=clamp(Math.sqrt(23/Math.max(.001,Math.abs(p.bend)-.006)),18,93);
+    }
+    if(bahrain)for(const [m,,speed] of markers)if(speed){
+      for(let j=-4;j<=4;j++)at(Math.round(m/step)+j).limit=speed/3.6+Math.abs(j)*.25;
+    }
+    // Sweep backwards from each apex and account for the car's braking distance.
+    for(let j=2*count-1;j>=0;j--){
+      const p=at(j),v=at(j+1).limit;
+      p.limit=min(p.limit,Math.sqrt(v*v+2*step*min(36,16+.35*v)));
+    }
     function sample(s){
       const f=s/step,i=Math.floor(f),p=at(i),q=at(i+1),t=f-i;
       const lerp=k=>p[k]+(q[k]-p[k])*t;
-      return {x:lerp('x'),z:lerp('z'),dx:lerp('dx'),dz:lerp('dz'),bend:lerp('bend'),limit:lerp('limit')};
+      return {x:lerp('x'),z:lerp('z'),dx:lerp('dx'),dz:lerp('dz'),bend:lerp('bend'),limit:lerp('limit'),line:lerp('line')};
     }
-    function target(s){
-      let v=89;
-      for(let m=0;m<190;m+=8){
-        const p=at(Math.round((s+m)/step));
-        v=min(v,Math.sqrt(p.limit*p.limit+40*m));
-      }
-      return v;
+    function target(s,water=0,wear=0,abs=true){
+      const offset=s/step,j=Math.floor(offset),a=at(j).limit,b=at(j+1).limit;
+      const grip=Math.sqrt((1-.43*water)*(1-.36*wear))*(abs?1:.94);
+      return clamp((a+(b-a)*(offset-j))*grip,18,89);
     }
-    return {path,pathScale:1/scale,sample,target,at,step,count,length:c.meters};
+    // The painted kerb and its green apron are hard surfaces.
+    const curb=(j,d)=>d*at(j).bend>.002||d*at(j+8).bend<-.004||d*at(j-9).bend<-.004;
+    const looseEdge=(s,x)=>curb(Math.floor(s/step),Math.sign(x))?8.6:6.8;
+    return {curb,looseEdge,path,pathScale:1/scale,sample,target,at,step,count,length:c.meters};
   }
 
   function renderer(canvas,track,index){
@@ -65,7 +100,7 @@ const Track = (() => {
         const g=ctx.createLinearGradient(0,0,0,horizon);
         g.addColorStop(0,a);g.addColorStop(1,b);return g;
       }
-      sky=gradient('#3996db','#ffe6bc');wetSky=gradient('#465a77','#bfc9d3');
+      sky=index===0?gradient('#081227','#424d61'):gradient('#3996db','#ffe6bc');wetSky=index===0?gradient('#0c1424','#323a51'):gradient('#465a77','#bfc9d3');
       return true;
     }
     function poly(color,...points){
@@ -84,7 +119,7 @@ const Track = (() => {
     }
     function backdrop(p,wet,time){
       box(wet?wetSky:sky,0,0,W,H);
-      if(!wet){
+      if(!wet&&index!==0){
         circle('#fff7e133',W*(.55+.89*sin(time*.002+.25-Math.atan2(p.dx,p.dz))),H*.17,H*.085);
         circle('#fff8d8',W*(.55+.89*sin(time*.002+.25-Math.atan2(p.dx,p.dz))),H*.17,H*.052);
       }
@@ -153,13 +188,15 @@ const Track = (() => {
             poly('#efeee8',...[pa(side*2),pa(side*4.6),project(sample(i*step+.14),side*4.6),project(sample(i*step+.14),side*2)].map(v=>v.slice(0,2)));
             stripe(4.55,4.67,'#efeee8');
           }
-          if(id%2===0&&i>start+1&&i<start+28){
+          if(index!==0&&id%2===0&&i>start+1&&i<start+28){
             for(let j=0;j<4;j++){
               const [bx,by,bk]=pa(side*(8.55+.33*j+.12*sin(id+j)));
               poly(j%2?'#427832':'#a2c658',[bx,by],[bx+bk*.035,by-bk*(.07+.07*(j%3))],[bx+.07*bk,by]);
             }
           }
-          if(id%4===0){
+          if(index===0&&id%12===0){
+            const [x,y,k]=pa(side*12);box('#606a75',x,y,k*.17,-k*12);box('#fff',x-k,y-k*12,k*2,k*.95);
+          }else if(index!==0&&id%4===0){
             const [x,y,k]=pa(side*15);
             tree(x,y,k,id);
           }
@@ -187,9 +224,9 @@ const Track = (() => {
           for(const d of [-1,1])box('#1e2939',x+d*8.6*u,y,.31*u,-6.8*u);
           title(x-9*u,y-7.5*u,18*u,2.7*u);
         }
-        if(g.guide&&odd){
-          const x=clamp(a.bend*135,-3,3);
-          band(x-.38,x+.38,g.v>track.target(i*step)+1?'#ff5743':'#74ffc8');
+        if(g.guide){
+          const x=a.line,y=b.line,delta=g.v-track.target(i*step,g.water,g.wear,g.abs);
+          poly(delta>1?'#ff5743':delta>-5?'#ffce36':'#74ffc8',pa(x-.4,0),pa(x+.4,0),pb(y+.4,0),pb(y-.4,0));
         }
       }
     }
@@ -210,6 +247,12 @@ const Track = (() => {
         for(let j=0;j<10;j++){
           const point=(a,b)=>[x+a*w,r+r*cos(b*.29),z-r*sin(b*.29)];
           face(['#555d68','#404653','#343a44','#282e37','#222631','#1c1e26','#191c24','#131721','#10131a','#0d0e15'][j],point(-1,j),point(1,j),point(1,j+1),point(-1,j+1));
+        }
+        const coat=g.dirt[(z>1?0:2)+(x>0?1:0)];
+        if(coat>0)for(let j=0;j<20;j++){
+          const a=(j*2.39+g.s/.36)%Math.PI;
+          const [sx,sy]=v(x+w*.8*cos(j*71),r+r*cos(a),z-r*sin(a));
+          circle('rgba(166,127,83,'+coat*.78+')',sx,sy,.046*F/(base+z));
         }
         const pulse=.5+.5*sin(g.s*16);
         const [tx,ty]=v(x,r*1.6,z-r*.79);

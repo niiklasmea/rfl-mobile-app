@@ -28,7 +28,7 @@ button,input,textarea,select{font-family:inherit}
 .screen .league-story{border-left:4px solid var(--flare)}
 #raceClock,.roster article,#garage .setup{border:1px solid var(--line);border-radius:20px;background:var(--panel);overflow:hidden}
 #raceClock{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:clamp(20px,3vw,38px);margin:0 0 18px;background:linear-gradient(115deg,var(--panel) 30%,color-mix(in srgb,var(--flare) 11%,var(--panel)))}
-#raceClock h2{font:italic 800 clamp(32px,3.5vw,55px)/1.1 Grid,system-ui;margin:9px 0 6px}
+#raceClock h2{font:700 clamp(38px,5vw,72px)/1.1 Space,system-ui,sans-serif;letter-spacing:-.045em;margin:9px 0 6px;overflow-wrap:anywhere}
 #raceClock p{margin:0;color:var(--muted);font-size:14px}
 .digits{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1vw,14px);text-align:center}
 .digits div{border-radius:14px;background:var(--bg);padding:14px clamp(10px,1.6vw,26px)}
@@ -53,6 +53,15 @@ button,input,textarea,select{font-family:inherit}
 .seat{border-top:1px solid var(--line);font-size:17px;letter-spacing:-.02em}
 .headshot{position:relative;overflow:hidden;flex:none;width:70px;aspect-ratio:1;border-radius:16px;background:var(--panel2)}
 .headshot img{max-width:none;position:absolute;height:auto;pointer-events:none}
+/* Keep the portrait area of the roster clear of adjacent poster graphics. */
+.headshot[data-portrait]{background:#f4f4f4}
+.headshot .portrait-window{position:absolute;inset:0;clip-path:var(--portrait-crop,none)}
+.headshot[data-portrait="Henry Cooper"]{--portrait-crop:polygon(0 29%,30% 29%,30.5% 21%,33% 18%,34% 16%,39% 11%,44% 8%,47% 6%,52% 4.6%,55% 5.5%,58% 5%,60% 8%,64% 11%,69.5% 19%,71% 29%,100% 29%,100% 100%,0 100%)}
+.headshot[data-portrait="David BMW"]{--portrait-crop:polygon(0 29%,29% 29%,31% 19%,36% 13%,43% 11%,46% 8%,51% 6.7%,55% 7.6%,61% 10%,64% 13%,67% 17%,69% 20%,70% 29%,100% 29%,100% 100%,0 100%)}
+.headshot[data-portrait="Marc Schnell"]{--portrait-crop:polygon(0 29%,29% 29%,31% 19%,36% 10%,42% 8%,47% 5%,49% 3%,54% 4.4%,57% 7%,61% 9%,63% 9.5%,67% 14%,69% 18%,72% 29%,100% 29%,100% 100%,0 100%)}
+.headshot[data-portrait="Marco Reimi"]{--portrait-crop:polygon(0 29%,30% 29%,31% 17%,34% 12%,37% 9%,41% 6.7%,49% 5.3%,57% 7.3%,62% 11%,65% 19%,65% 29%,100% 29%,100% 100%,0 100%)}
+.headshot[data-portrait="TJ Rossi"]{--portrait-crop:polygon(0 0,81% 0,81% 23%,100% 47%,100% 100%,0 100%)}
+.headshot[data-portrait="TBC"]{--portrait-crop:polygon(0 0,100% 0,100% 100%,0 100%,0 39%,7% 26%,0 23%)}
 :is(#settingsDialog,#friendsDialog,#notificationsDialog) [role=dialog]{border-radius:24px;border:1px solid var(--line);background:linear-gradient(155deg,color-mix(in srgb,var(--panel),var(--flare) 6%),var(--panel) 200px);box-shadow:0 25px 100px #0006;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 :is(.friends-heading,.settings-heading){display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:20px}
 :is(.friends-heading,.settings-heading) h2{font-size:clamp(21px,5.6vw,34px);line-height:1.16;letter-spacing:-.045em}
@@ -107,9 +116,9 @@ body{font-family:Space,system-ui,sans-serif}
 .footer .foot .app-version{font:600 16px Barlow,sans-serif;text-transform:none;letter-spacing:.06em;padding:3px 12px;border-radius:8px}
 #raceClock .eyebrow{font:600 clamp(18px,1.45vw,24px) Barlow,sans-serif;letter-spacing:.1em;color:var(--flare)}
 #raceClock p{font-size:clamp(17px,1.55vw,24px);font-weight:550;letter-spacing:-.03em;color:var(--text)}
-#raceClock h2{font-size:clamp(44px,5vw,74px)}
+.league-guide .guide-note{text-align:center;text-wrap:balance}
 .screen .league-story>p{max-width:84ch;font-size:clamp(16px,1.4vw,20px)}
-.league-columns{margin-top:30px;border-top:1px solid var(--line);padding-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.league-columns{margin-top:30px;border-top:1px solid var(--line);padding-top:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
 .league-columns h3{margin:0;font:600 24px Barlow,sans-serif;color:var(--text)}
 .screen .league-columns p{font-size:15px;line-height:1.7}
 #friendsDialog .friends-panel{width:min(100%,570px)}
@@ -147,3 +156,32 @@ body{font-family:Space,system-ui,sans-serif}
 @media(max-width:1000px){.bar .nav{gap:8px}.bar .nav button{font-size:16px}.league-columns{grid-template-columns:1fr}}
 @media(max-width:760px){.bar .nav{gap:0}.bar .nav button{font-size:clamp(12px,3.55vw,17px);letter-spacing:.02em;padding-inline:0}.footer .foot>span[data-i]{font-size:14px}.footer .foot{padding-inline:16px}.screen .portrait{min-height:260px}}
 @media(max-width:420px){#friendsSigned .friend-card{padding:11px;gap:8px}#friendsSigned .friend-avatar{width:36px;height:36px}#friendsSigned .friend-card-actions .btn{font-size:11px;padding:7px}}
+
+/* Frosted application form. Keep text and actions opaque. */
+#application{
+  background:
+    linear-gradient(132deg,#ffffff10,transparent 36%,#ffffff04 72%,#ffffff0a),
+    radial-gradient(ellipse at 98% 0%,color-mix(in srgb,var(--flare) 10%,transparent),transparent 52%),
+    color-mix(in srgb,var(--panel) 79%,transparent);
+  border:1px solid color-mix(in srgb,var(--text) 16%,transparent);
+  box-shadow:inset 0 1px 0 #ffffff17,0 12px 38px #05071112;
+  -webkit-backdrop-filter:blur(16px) saturate(125%);
+  backdrop-filter:blur(16px) saturate(125%);
+}
+#application .field :is(input,textarea,select){
+  background:color-mix(in srgb,var(--bg) 67%,transparent);
+  border-color:color-mix(in srgb,var(--text) 15%,transparent);
+  color:var(--text);
+  transition:background-color .18s,border-color .18s;
+}
+#application .field :is(input,textarea)::placeholder,#application .note,#application .consent,#application .field label em{color:var(--muted)}
+#application .note,#application .consent{font-size:11px}
+#application select option{background:var(--panel);color:var(--text)}
+#application .field :is(input,textarea,select):focus{
+  border-color:var(--flare);
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  #application{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
+  #application .field :is(input,textarea,select){background:var(--bg)}
+}

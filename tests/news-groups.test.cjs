@@ -37,3 +37,9 @@ test('silent 1.5.4 leaves both the bell and the push/Discord feed untouched',()=
   assert.deepEqual(splitNews([silent,silent,...history],groups),splitNews(history,groups));
   assert.deepEqual(splitNews([item('1.5.5',15),silent,...history],groups),splitNews([item('1.5.5',15),...history],groups));
 });
+
+test('1.5.8 does not change bell, mobile push or Discord news',()=>{
+  const {splitNews}=require('../scripts/group-news.cjs');
+  const previous=[item('1.5.7'),item('1.5.6'),item('1.5.5')];
+  assert.deepEqual(splitNews([item('1.5.8'),...previous],groups),splitNews(previous,groups));
+});

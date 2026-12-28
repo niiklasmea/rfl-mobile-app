@@ -25,35 +25,22 @@
 #bugReport .btn{font-size:12px;padding:12px;border-radius:10px}
 #bugReport button:disabled{opacity:.5}
 #bugDescription{display:block;width:100%;border-radius:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:12px;resize:vertical;font:400 16px/1.4 Space,sans-serif}
-#cockpit{--glass:linear-gradient(100deg,#080b14f0,#0e1321cf);--edge:#fffffe26;--rev:0%;--tier:clamp(14px,1.3vw,20px)}
+#cockpit{--glass:linear-gradient(100deg,#080b14f0,#0e1321cf);--edge:#fffffe26;--tier:clamp(14px,1.3vw,20px)}
 #cockpit [hidden]{display:none!important}
-#cockpit .dash>div:first-child,#dashPosition,#driveReadout,#carHealth,#bestToast{background:var(--glass);border:1px solid var(--edge);border-radius:9px;box-shadow:0 5px 16px #02061320;backdrop-filter:blur(8px)}
-#cockpit .dash>div:first-child{padding:10px 18px;border-left:4px solid var(--paint)}
+#carHealth,#bestToast{background:var(--glass);border:1px solid var(--edge);border-radius:9px;box-shadow:0 5px 16px #02061320;backdrop-filter:blur(8px)}
 #cockpit #lapInfo{font:600 var(--tier)/1 Barlow;letter-spacing:.065em;text-transform:uppercase}
 #cockpit #watch{font:700 clamp(18px,1.65vw,26px)/1.25 Space;letter-spacing:-.04em;margin-top:3px}
 #cockpit #record{font:500 12px/1.4 Space;color:#c5cfda}
-#cockpit #dashPosition{top:calc(max(12px,var(--safe-top)) + 103px);font-size:19px;border-left:4px solid var(--paint)}
 #cockpit .tools button{background:#090c17da;border:1px solid var(--edge);border-radius:10px;display:grid;place-items:center}
 #cockpit .tools #statusBtn{font:600 21px Barlow}
 #cockpit .tools #statusBtn[aria-pressed=true]{color:#09111a;background:#a5ecb0}
 #cockpit .mini-track{width:clamp(85px,10vw,125px);background:#09111b85;border-color:transparent}
-#cockpit #driveReadout{position:absolute;bottom:calc(18px + var(--safe-bottom));left:50%;transform:translateX(-50%);padding:14px 20px 8px;display:grid;grid-template-columns:37px 1fr;gap:0 14px;align-items:center}
-#gearBox{grid-row:span 2;font:600 48px/1 Barlow;color:white;text-align:center;border-right:1px solid #ffffff50;padding-right:10px}
-#cockpit #speed{position:static;transform:none;font:700 20px Space;color:white;white-space:nowrap;background:none;border:0;padding:0}
-#rpmText{font:600 12px Space;color:#acd0ea}
-.revbar{position:absolute;top:6px;left:8%;width:84%;height:4px;background:linear-gradient(90deg,#2be59f,#1ee597 43%,#ff4141 44%,#ff5140 73%,#9272ff 74%);mask:repeating-linear-gradient(90deg,#000 0 5%,transparent 5% 6.25%);clip-path:inset(0 calc(100% - var(--rev)) 0 0)}
 #visor,#pauseCard{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .haloTop{position:absolute;top:-11%;height:22%;width:112%;left:-6%;border-radius:0 0 55% 55%;border-bottom:clamp(12px,2.1vw,32px) solid #101217;box-shadow:0 3px 1px #333843,inset 0 -3px 2px #484f55;background:linear-gradient(#06080e 51%,transparent 52%)}
-.haloPillar{position:absolute;left:48.2%;width:3.6%;height:54%;top:9%;clip-path:polygon(0 0,100% 0,71% 7%,61% 83%,95% 100%,5% 100%,39% 83%,29% 7%);background:linear-gradient(90deg,#4a4b4d,#15181e 42%,#0b0c10 57%,#646767);opacity:.84}
+.haloPillar{position:absolute;left:48.2%;width:3.6%;height:56.6%;top:9%;clip-path:polygon(0 0,100% 0,71% 7%,61% 83%,95% 100%,5% 100%,39% 83%,29% 7%);background:linear-gradient(90deg,#4a4b4d,#15181e 42%,#0b0c10 57%,#646767);opacity:.84}
 .surround{position:absolute;bottom:-48%;height:83%;width:96%;left:2%;border-radius:55% 55% 0 0;background:linear-gradient(#171b21,#04080c 26%);border-top:5px solid #474e55;box-shadow:0 -4px 0 var(--paint),inset 0 13px 10px #020408}
-#cockpit #wheelView{width:clamp(237px,40%,550px);bottom:-3%}
 #cockpit #wheelRim{background:repeating-linear-gradient(115deg,#16191b 0 3px,#101318 3px 6px);border-inline-color:#0c0e11;border-radius:21% 21% 29% 29%;box-shadow:0 -5px 2px #292f34,inset 0 0 0 2px #49525b}
 #cockpit #wheelRim:before,#cockpit #wheelRim:after{background:radial-gradient(circle at 22% 14%,#3de5ac 6%,#06090c 7% 9%,transparent 10%),radial-gradient(circle at 71% 16%,#f46144 6%,#090b0e 7% 9%,transparent 10%),radial-gradient(circle at 40% 43%,#5bb1ff 6%,#040404 7% 9%,transparent 10%),radial-gradient(circle at 42% 77%,#101317 10%,#687584 13%,#0a1014 19%,#cdad47 20% 22%,transparent 23%)}
-#cockpit #wheelRim i{display:none}
-.wheelPanel{display:grid;position:relative;width:59%;height:70%;border:3px solid #252b2e;border-radius:9px;background:#030609;padding:5% 4% 4%;align-items:center;grid-template-columns:1fr .75fr;grid-template-rows:1fr 1fr 1fr;font:600 clamp(10px,1.18vw,16px)/1 Barlow}
-#cockpit .wheelPanel b{grid-column:2;grid-row:1/4;align-self:stretch;display:grid;place-items:center;font-size:clamp(26px,4vw,60px);border-left:1px solid #fff3}
-.wheelPanel em{color:#ffd785;font-style:normal}
-#cockpit .wheelPanel small{font-size:inherit}
 #shiftPad{position:absolute;bottom:calc(122px + var(--safe-bottom));inset-inline:var(--inset);pointer-events:none;display:flex;justify-content:space-between}
 #shiftPad button{pointer-events:auto;font:600 25px Barlow;width:57px;height:40px;border-radius:12px;border:1px solid #fff5;background:#0b1222d9}
 #carHealth{position:absolute;top:calc(66px + var(--safe-top));right:var(--inset);padding:14px;width:clamp(225px,23%,305px);pointer-events:none;z-index:3}
@@ -75,24 +62,17 @@
 #cockpit .race-banner{z-index:2}
 @media(hover:hover) and (pointer:fine){#cockpit .pedals,#cockpit #shiftPad{display:none}}
 @media(max-width:780px){
-  #cockpit #dashPosition{top:calc(max(12px,var(--safe-top)) + 84px);font-size:14px}
-  #cockpit .dash>div:first-child{padding:7px 10px}#cockpit #record{font-size:10px}
   #cockpit #bestToast{top:23%;width:max-content;max-width:89%}
   #shiftPad{bottom:calc(112px + var(--safe-bottom))}
   #cockpit #wetSwap{bottom:calc(162px + var(--safe-bottom))}
-  #cockpit #driveReadout{bottom:calc(121px + var(--safe-bottom));padding:10px 11px 6px;gap:0 6px;grid-template-columns:27px 1fr}
-  #cockpit #speed{font-size:16px}#gearBox{font-size:29px}#rpmText{font-size:10px}
   .healthGrid svg{height:118px}
   #carHealth{top:calc(67px + var(--safe-top));width:205px;padding:11px}
 }
 @media(max-aspect-ratio:1/1){
-  #cockpit #wheelView{bottom:calc(110px + var(--safe-bottom));width:62%;max-width:340px}
   .surround{bottom:-42%;width:114%;left:-7%}
-  .haloPillar{height:51%;width:6%;left:47%}
+  .haloPillar{height:51.8%;width:6%;left:47%}
 }
 @media(max-height:500px){
-  #cockpit #wheelView{width:min(35%,65vh);bottom:-4%}
-  #cockpit #driveReadout{bottom:9px}
   #carHealth{width:170px;padding:8px;top:52px}
   .healthGrid{margin:4px 0}.healthGrid svg{height:80px}
   #shiftPad{bottom:80px}
@@ -102,7 +82,7 @@
 #cockpit .pedals button{padding:0}
 #cockpit .pedals #brake,#cockpit .pedals #gas{font:600 clamp(11px,2.7vw,14px) Space,sans-serif}
 #cockpit #carHealth:not([hidden])~.mini-track{display:none}
-#cockpit #carHealth:not([hidden])~.race-banner:has(.lights){top:7%}
+#cockpit #carHealth:not([hidden])~.race-banner:has(.lights){top:6%}
 @media(max-height:500px){
   #cockpit:not(.expand){min-height:0}
   #cockpit .pedals button{height:clamp(46px,15vh,64px)}
@@ -110,16 +90,153 @@
   #cockpit #shiftPad{bottom:calc(max(7px,var(--safe-bottom)) + clamp(46px,15vh,64px) + 7px)}
   #cockpit #wetSwap{bottom:76px;font-size:12px;padding:0 10px;height:40px}
   #cockpit .tools button{width:36px;height:36px}
-  #cockpit .dash>div:first-child{padding:6px 10px}
-  #cockpit #dashPosition{top:calc(max(12px,var(--safe-top)) + 79px);font-size:14px}
   #cockpit .race-banner{top:5%;font-size:12px}
   #cockpit #carHealth{top:calc(max(12px,var(--safe-top)) + 42px)}
 }
 @media(max-width:580px){
-  #cockpit #carHealth:not([hidden])~.race-banner{top:43%}
-  #cockpit #wheelView{bottom:calc(120px + var(--safe-bottom))}
+  #cockpit #carHealth:not([hidden])~.race-banner{top:12%;left:33%;max-width:60%;font-size:12px}
   #cockpit .pedals div:last-child button{width:clamp(56px,17vw,80px)}
   #cockpit .pedals div:first-child button{width:clamp(48px,14vw,80px)}
   #cockpit #shiftPad button{width:46px}
   #cockpit #wetSwap{bottom:calc(222px + var(--safe-bottom));font-size:12px}
+}
+
+/* Team photography */
+#openPhoto{display:flex;align-items:center;color:#fff;gap:8px;background:transparent;padding:5px 0;border:none;font-family:Space,sans-serif}
+#openPhoto span{font-size:15px;opacity:.72}
+#openPhoto:hover{color:var(--paint)}
+#carPhoto{width:min(920px,94vw);padding:0;border:1px solid #ffffff36;border-radius:16px;overflow:hidden;background:#090e18;color:white}
+#carPhoto::backdrop{background:#010309de;backdrop-filter:blur(8px)}
+#carPhoto>div{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;font:700 19px Space}
+#carPhoto button{font:500 24px/1 Space;background:#ffffff1a;color:white;border:0;border-radius:50%;width:36px;height:36px}
+#carPhoto img{display:block;width:100%;max-height:73dvh;object-fit:contain}
+#carStage.still{background:center 65%/contain no-repeat}
+@media(max-width:500px){
+  #garage .team-tag{inset-inline:4%;gap:6px}
+  #garage #raceLength{letter-spacing:.02em;font-size:11px;text-align:right}
+  #openPhoto{gap:4px}
+}
+/* Wheel and chase camera share one live instrument cluster. */
+.wheelPanel{display:grid;place-items:center;width:62%;height:78%}
+#cockpit .wheelPanel:empty{display:none}
+#driveReadout{width:100%;display:grid;align-items:center;justify-items:center;grid-template-columns:1fr 1.06fr 1fr;position:relative;container-type:inline-size;aspect-ratio:2.33;border:1px solid #555961;border-radius:9% / 20%;background:linear-gradient(180deg,#14191e,#06080be8 27%,#020507ed);box-shadow:0 6px 15px #0007,inset 0 0 0 3px #07090c;color:white;font:700 14px/1 Space,sans-serif;pointer-events:none}
+#cockpit>#driveReadout{position:absolute;bottom:calc(18px + var(--safe-bottom));left:50%;transform:translateX(-50%);width:clamp(195px,19vw,286px)}
+#driveReadout .metric{display:grid;justify-items:center;gap:1cqw;margin-top:8cqw}
+#driveReadout .metric label{font:700 4.1cqw/1 Space;letter-spacing:.08em;color:#9da5ae}
+#driveReadout .metric strong{font:700 8.25cqw/1 Space;letter-spacing:-.055em}
+#driveReadout .dial{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;margin-top:6cqw}
+#driveReadout .dial:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 230deg,#c7e4f2 var(--sweep),#3b4146 0 260deg,transparent 0);mask:radial-gradient(closest-side,transparent 87%,black 89%)}
+#gearBox{font:700 19cqw/1 Space;letter-spacing:-.055em}
+.shiftLights{position:absolute;top:3cqw;width:49%;display:flex;justify-content:space-between}
+.shiftLights i{display:block;width:2.25cqw;aspect-ratio:1;background:#353838;border-radius:50%;color:#57fc67}
+.shiftLights i:nth-child(n+6){color:#ff4846}
+.shiftLights i:nth-child(n+11){color:#9e86ff}
+.shiftLights i.active{background:currentColor;box-shadow:0 0 1.65cqw currentColor,0 0 .45cqw white}
+#cockpit #wheelView{bottom:calc(5px + var(--safe-bottom));width:clamp(275px,37%,465px)}
+#cockpit #wheelRim{aspect-ratio:2.65}
+#spray{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#spray i{position:absolute;aspect-ratio:.86;border-radius:41% 55% 40% 72%;box-shadow:inset 1px 1px 1.5px #ffe4a38c,2px 3px 4px #150f058c,3px -4px 1px -1px #906844;filter:blur(.65px)}
+/* Five nearest positions, measured at the same point on track */
+#cockpit .dash .timing{overflow:hidden;padding:0;flex-shrink:0;border:0;border-radius:6px;background:#060813e6;box-shadow:0 2px 12px #0004;min-width:132px}
+.timingHead{display:flex;align-items:center;gap:7px;padding:5px 10px 2px;font:italic 700 15px Space;letter-spacing:.03em}
+.timingHead img{width:58px}
+#cockpit #lapInfo{background:#ffffff0b;font:700 13px/1.6 Space;letter-spacing:.06em;text-align:center;padding:0 7px}
+.lapTimes{padding:3px 10px 6px}
+#cockpit .timing #watch{margin:0}
+#raceOrder>div{display:grid;grid-template-columns:24px 4px 1fr 19px 59px;align-items:center;gap:4px;border-top:1px solid #ffffff16;font:600 12px/2 Space;text-transform:uppercase;width:245px;padding-right:6px}
+#raceOrder b{text-align:center;background:#ffffff0a}
+#raceOrder i{height:61%}
+#raceOrder strong{font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.025em}
+#raceOrder em{font:700 9px/1 Space;display:grid;place-items:center;border:2px solid #ffce37;border-radius:50%;aspect-ratio:1;width:15px;color:#ffce37}
+#raceOrder em[data-tyre=W]{color:#79cfff;border-color:#79cfff}
+#raceOrder small{text-align:right;font-size:inherit;background:#ffffff08}
+#raceOrder .mine{background:linear-gradient(100deg,#095887,#143e58);box-shadow:inset 3px 0 0 #88e4ff}
+#raceOrder .quick{background:#732696}
+#cockpit.pit-drill .lapTimes{display:none}
+@media(max-width:950px),(max-height:570px){
+  #raceOrder>div{grid-template-columns:19px 3px 1fr 12px 45px;width:180px;font-size:10px;gap:3px;padding-right:4px}
+  #raceOrder em{width:12px;font-size:7px;border-width:1px}
+  .timingHead{padding:3px 7px;font-size:11px}
+  .timingHead img{width:43px}
+  #cockpit #lapInfo{font-size:11px}
+  #cockpit .timing #watch{font-size:14px}
+  #cockpit .timing #record{font-size:10px}
+  #cockpit .lapTimes{padding:2px 7px}
+}
+@media(max-aspect-ratio:1/1){
+  #cockpit #wheelView{bottom:calc(110px + var(--safe-bottom));width:clamp(265px,75%,360px)}
+  #cockpit>#driveReadout{bottom:calc(114px + var(--safe-bottom));width:min(182px,52vw)}
+  #cockpit.grid-race .race-banner{top:36%}
+  #cockpit.grid-race #bestToast{top:26%;font-size:13px}
+}
+@media(max-width:480px){
+  #cockpit .dash .timing{min-width:0}
+  #raceOrder>div{width:clamp(134px,42vw,172px);font-size:9px;grid-template-columns:14px 2px 1fr 11px 40px;gap:2px}
+  .grid-race .tools{max-width:45%;flex-wrap:wrap;justify-content:flex-end}
+  .grid-race .mini-track{top:calc(93px + var(--safe-top))}
+  #cockpit.grid-race .timing #record{display:none}
+  #cockpit #carHealth:not([hidden])~.dash .timing{visibility:hidden}
+}
+@media(max-height:500px){
+  #cockpit #wheelView{width:clamp(218px,33%,278px);bottom:0}
+  #cockpit>#driveReadout{bottom:7px;width:156px}
+  #cockpit .timing #record{display:none}
+  #cockpit.grid-race #bestToast{max-width:38%}
+  #cockpit.grid-race .race-banner{max-width:42%;font-size:11px}
+  #cockpit .lights i{width:16px}
+}
+/* Circuit and car have distinct focal planes. */
+#garage .car-stage{background:radial-gradient(ellipse 75% 42% at 48% 58%,#373e48,#181d25 64%,#090c12)}
+#garage .car-stage:before{bottom:42%;mask-image:linear-gradient(#000 42%,#000b 62%,transparent 93%);filter:saturate(.75) contrast(1.05)}
+#garage .car-stage:after{background:linear-gradient(104deg,#060b15ee,transparent 71%),linear-gradient(0deg,#070911dc,transparent 32%,transparent 77%,#080d196e)}
+#garage .car-title{left:5%;top:7%;max-width:69%}
+#garage .car-title small{display:flex;align-items:center;gap:10px;font:700 clamp(10px,1vw,13px)/1.2 Space;letter-spacing:.16em;color:#e0e5ef}
+#garage .car-title small:before{content:'';width:25px;height:3px;background:var(--paint)}
+#garage .car-title h1{font-size:clamp(35px,4.2vw,68px);margin:7px 0 5px}
+#garage .car-title p{color:#d2dbe9;font:500 clamp(12px,1.05vw,16px)/1.25 Space}
+#garage .car-stage svg{right:4.7%;top:6%;width:14%;max-height:17%;filter:drop-shadow(0 1px 5px #000d)}
+#garage .car-stage polygon{stroke:color-mix(in srgb,var(--paint),white 58%);stroke-width:3px;vector-effect:non-scaling-stroke;fill:#080f1c47}
+#garage .team-tag{inset-inline:5%;bottom:6%;border-top:1px solid #fff2;padding-top:1.55%}
+#garage .team-tag i{height:20px;width:5px;border-radius:4px;transform:none}
+#garage .team-tag b{letter-spacing:-.04em}
+#garage #raceLength{font:700 clamp(10px,1vw,13px)/1.25 Space;letter-spacing:.075em;color:#d9e3ed}
+#garage #openPhoto span{font:500 16px/1 Space}
+#garage .track-credit{color:#bbc6d9aa;text-decoration:none}
+#garage .car-stage:has(.still):before{opacity:.42}
+#raceOrder>div{max-width:100%;font-family:Space}
+#raceOrder .quick em{box-shadow:0 0 5px #ee9eff}
+#cockpit #damageSummary{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px;line-height:1.35;font-size:clamp(9px,1vw,12px)}
+#damageSummary b{font-size:1.14em;display:block;color:white}
+@media(max-width:480px){
+  #cockpit .tools{width:82px;justify-content:flex-end;flex-wrap:wrap}
+  #cockpit .mini-track{top:calc(95px + var(--safe-top))}
+  #cockpit.grid-race .timing{width:min(48vw,188px)}
+  #cockpit .timing #raceOrder>div{width:100%}
+  #cockpit #carHealth{top:calc(98px + var(--safe-top))}
+}
+@media(max-height:500px){
+  #cockpit #damageSummary{font-size:9px}
+}
+
+#cockpit #raceOrder strong{font-family:Space;letter-spacing:0}
+@media(max-width:600px){
+  #garage .car-title h1{font-size:clamp(23px,6.8vw,33px);margin:4px 0}
+  #garage .car-title p{font-size:11px}
+  #garage .car-title small{font-size:9px}
+  #garage .car-stage{height:clamp(273px,76vw,355px)}
+  #garage .team-tag{bottom:7%;padding-top:1%}
+  #garage .team-tag b{font-size:15px}
+  #garage #raceLength{font-size:10px;letter-spacing:0}
+  #garage .team-tag i{width:3px;height:16px}
+  #garage .car-stage polygon{stroke-width:2px}
+  #garage .track-credit{font-size:8px;bottom:2%}
+}
+
+@media(max-width:390px){
+  #garage .options{grid-template-columns:1fr}
+  #garage .options label{display:grid;grid-template-columns:37% minmax(0,1fr);align-items:center;font-size:13px}
+  #garage .options select{margin:0;padding:10px 6px;font-size:14px}
+  #cockpit .timingHead{padding-inline:6px}
+  #cockpit #carHealth:not([hidden])~.race-banner:has(.lights){top:4%;left:33%;padding:5px}
+  #cockpit .lights i{width:15px}
 }

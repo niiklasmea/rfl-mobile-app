@@ -204,3 +204,83 @@ test('continuous steering input turns proportionally, keyboard takes priority, r
   drag.wheelInput=0;
   assert.ok(Math.abs(steer(drag))<.01);
 });
+
+test('Bahrain has 15 signed apexes, a closed 5,412 m lap and a guide inside the kerbs',()=>{
+  const t=build(circuits[0]);
+  const length=t.path.reduce((d,p,i)=>d+Math.hypot(p.x-t.at(i+1).x,p.z-t.at(i+1).z),0);
+  assert.ok(Math.abs(length-5412)<.5);
+  const gates=[574,-674,792,1370,-1642,1734,-1876,2128,-2483,-2588,-3290,3652,3960,4762,4844];
+  for(const s of gates){
+    const p=t.sample(Math.abs(s));
+    assert.ok(p.bend*Math.sign(s)>.006 && p.line*Math.sign(s)>3.4,'direction at '+s);
+  }
+  assert.ok(Math.abs(t.sample(4810).bend)<.002);
+  assert.ok(t.path.every((p,i)=>Math.abs(p.line)<4.8&&Math.abs(p.line-t.at(i+1).line)<1));
+  assert.equal(t.elevation(0),t.elevation(t.length));
+  assert.ok(t.elevation(1400)>t.elevation(560)&&t.elevation(2600)<t.elevation(1400));
+});
+test('only driver input controls braking, even when the guide and steering assist are enabled',()=>{
+  const t=build(circuits[0]);
+  const playerTrack={...t,target(){throw Error('AI target speed queried for player')}};
+  for(const steeringAid of [false,true]){
+    const cars=[true,false].map(guide=>car({s:500,v:68,guide,steeringAid}));
+    for(const g of cars){
+      handling.initialise(g);g.gear=6;
+      for(let j=0;j<33;j++)handling.move(g,playerTrack,new Set(['gas']),1/60);
+      assert.ok(g.v>=68&&!g.brake&&g.pressure===0&&!g.absActive);
+    }
+    for(const k of ['s','x','v','yaw','wheelAngle'])assert.equal(cars[0][k],cars[1][k]);
+  }
+});
+test('power oversteer leaves paired prints, lift and opposite lock settle the car',()=>{
+  const t=build(circuits[0]),gas=new Set(['gas']);
+  const assisted=car({s:55,v:21,wheelInput:.55}),raw={...assisted,tc:false};
+  for(const g of [assisted,raw]){
+    for(let i=0;i<30;i++)handling.move(g,t,gas,1/60);
+  }
+  assert.ok(raw.slip>assisted.slip&&raw.turn>assisted.turn&&raw.scrub>.6);
+  assert.ok(raw.skids.length>=2&&raw.skids[0].x<raw.skids[1].x);
+  assert.equal(assisted.skids.length,0);
+  raw.wheelInput=-.35;
+  for(let i=0;i<30;i++)handling.move(raw,t,new Set(),1/60);
+  assert.ok(raw.turn<0&&Math.abs(raw.sideSlip)<.04&&raw.slip<.04&&!raw.hits);
+});
+test('debris settles once and expires by distance, independently for each impact',()=>{
+  const t=build(circuits[0]),g=car({s:t.length-7,elapsed:20,v:0});
+  handling.initialise(g);handling.impact(g,'nose',12);
+  const first=g.debris[0],n=g.debris.length;
+  assert.ok(n>=2);
+  assert.deepEqual(handling.debrisPose(first,24),handling.debrisPose(first,200));
+  const advance=distance=>{g.s+=distance;g.elapsed+=10;handling.move(g,t,new Set(),1/60)};
+  advance(15);assert.equal(g.debris.length,n);
+  g.hitDelay=0;handling.impact(g,'rear',16);
+  const later=g.debris.length-n;assert.ok(later>0);
+  advance(t.length-16);assert.equal(g.debris.length,n+later);
+  advance(1);assert.equal(g.debris.length,later);
+  advance(15);assert.equal(g.debris.length,0);
+});
+test('sustained braking takes longer with locked fronts and on wet slicks',()=>{
+  const t=build(circuits[0]);
+  const brakingRun=extra=>{
+    const g=car({v:70,s:60,...extra});
+    handling.initialise(g);g.gear=6;
+    for(let i=0;i<450&&g.v>12;i++){g.elapsed+=1/60;handling.move(g,t,new Set(['brake']),1/60)}
+    assert.ok(g.v<=12);
+    return g;
+  };
+  const clean=brakingRun({}),locked=brakingRun({abs:false});
+  assert.ok(locked.s>clean.s&&locked.skids.length>0&&locked.lockTime>0);
+  assert.ok(brakingRun({water:1}).s>brakingRun({water:1,rubber:'W'}).s);
+});
+test('AI gives a stationary driver room and completes the opening lap at race pace',()=>{
+  const t=build(circuits[0]);
+  for(const x of [-2.45,0,2.45]){
+    const g=car({field:handling.grid(22),x});
+    for(let i=0;i<110*60;i++){
+      g.raceTime=g.elapsed=i/60;
+      handling.traffic(g,t,1/60);
+    }
+    assert.ok(!g.hits&&!g.totalled);
+    assert.ok(g.field.every(a=>a.s>=t.length));
+  }
+});

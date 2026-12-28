@@ -127,13 +127,15 @@
 #spray{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #spray i{position:absolute;aspect-ratio:.86;border-radius:41% 55% 40% 72%;box-shadow:inset 1px 1px 1.5px #ffe4a38c,2px 3px 4px #150f058c,3px -4px 1px -1px #906844;filter:blur(.65px)}
 /* Five nearest positions, measured at the same point on track */
-#cockpit .dash .timing{overflow:hidden;padding:0;flex-shrink:0;border:0;border-radius:6px;background:#060813e6;box-shadow:0 2px 12px #0004;min-width:132px}
+#cockpit .dash .timing{overflow:visible;padding:0;flex-shrink:0;border:0;border-radius:6px;background:#060813e6;box-shadow:0 2px 12px #0004;min-width:132px}
 .timingHead{display:flex;align-items:center;gap:7px;padding:5px 10px 2px;font:italic 700 15px Space;letter-spacing:.03em}
 .timingHead img{width:58px}
 #cockpit #lapInfo{background:#ffffff0b;font:700 13px/1.6 Space;letter-spacing:.06em;text-align:center;padding:0 7px}
 .lapTimes{padding:3px 10px 6px}
 #cockpit .timing #watch{margin:0}
-#raceOrder>div{display:grid;grid-template-columns:24px 4px 1fr 19px 59px;align-items:center;gap:4px;border-top:1px solid #ffffff16;font:600 12px/2 Space;text-transform:uppercase;width:245px;padding-right:6px}
+#raceOrder>div{position:relative;display:grid;grid-template-columns:24px 4px 1fr 19px 59px;align-items:center;gap:4px;border-top:1px solid #ffffff16;font:600 12px/2 Space;text-transform:uppercase;width:245px;padding-right:6px}
+#raceOrder>div:last-child{border-radius:0 0 6px 6px}
+#raceOrder .timePenalty:not([hidden]){position:absolute;inset:0 auto 0 calc(100% + 3px);display:grid;place-items:center;min-width:3.55em;padding-inline:.36em;white-space:nowrap;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;text-transform:none;color:#271404;background:linear-gradient(115deg,#ffc956,#ff9d36);box-shadow:0 2px 6px #0005,inset 0 1px #fff5;border-radius:2px 5px 5px 2px}
 #raceOrder b{text-align:center;background:#ffffff0a}
 #raceOrder i{height:61%}
 #raceOrder strong{font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.025em}
@@ -164,7 +166,11 @@
   .grid-race .tools{max-width:45%;flex-wrap:wrap;justify-content:flex-end}
   .grid-race .mini-track{top:calc(93px + var(--safe-top))}
   #cockpit.grid-race .timing #record{display:none}
-  #cockpit #carHealth:not([hidden])~.dash .timing{visibility:hidden}
+  #cockpit:not(.has-penalty) #carHealth:not([hidden])~.dash .timing{visibility:hidden}
+  #cockpit.has-penalty .dash .timing{width:min(43vw,162px)}
+  #cockpit.has-penalty #raceOrder>div{width:100%}
+  #cockpit.has-penalty .tools{max-width:42%;flex-wrap:wrap;justify-content:flex-end}
+  #cockpit.has-penalty #carHealth{top:calc(180px + var(--safe-top))}
 }
 @media(max-height:500px){
   #cockpit>#driveReadout{bottom:7px;width:156px}
@@ -232,8 +238,8 @@
 /* The dash sits in the physical recess. Keep the unrotated input area stable. */
 #cockpit{container-type:size}
 .fwCowl{position:absolute;inset:auto 0 0;width:100%;height:43%}
-.haloTop{position:absolute;top:-11%;left:-6%;width:112%;height:22.2%;border-radius:0 0 55% 55%;border-bottom:clamp(16px,5.9cqh,58px) solid #101217;box-shadow:0 2px 1px #343b46,inset 0 -3px 2px #8b9196;background:linear-gradient(#06080e 51%,transparent 52%)}
-.haloPillar{position:absolute;left:50%;transform:translateX(-50%);width:clamp(29px,5.2%,100px);height:54%;top:9%;clip-path:polygon(0 0,100% 0,73% 8%,64% 84%,95% 100%,5% 100%,36% 84%,27% 8%);background:linear-gradient(90deg,#4a4b4d,#15181e 42%,#0b0c10 57%,#646767)}
+.haloTop{position:absolute;top:-11%;left:-6%;width:112%;height:24%;border-radius:0 0 55% 55%;border-bottom:clamp(22px,9.3cqh,101px) solid #101319;box-shadow:0 2px 1px #475161,0 5px 8px #0007,inset 0 -4px 3px #8b9196;background:#06080e}
+.haloPillar{position:absolute;left:50%;transform:translateX(-50%);width:clamp(42px,8.7%,162px);height:54%;top:10%;clip-path:polygon(0 0,100% 0,78% 6%,72% 12%,69% 81%,72% 91%,96% 100%,4% 100%,28% 91%,31% 81%,28% 12%,22% 6%);background:linear-gradient(180deg,#101319,transparent 11%,transparent 85%,#090c12),repeating-linear-gradient(45deg,#fff0 0 2px,#fff1 2px 3px),linear-gradient(90deg,#0d1016 22%,#656971 30%,#22252a 35%,#0a0c11 52%,#161a20 65%,#828890 71%,#181e26 76%)}
 #wheelView{position:absolute;bottom:max(0px,var(--safe-bottom));width:min(54%,78cqh,720px);left:50%;transform:translateX(-50%);cursor:grab;touch-action:none}
 #wheelView:active{cursor:grabbing}
 #wheelRim{aspect-ratio:1000/468;position:relative;transform-origin:50% 52%;will-change:transform;pointer-events:none}
@@ -255,7 +261,7 @@
 @container (aspect-ratio < 1/1){
   .fwCowl{width:152%;left:-26%;height:47%}
   #shiftPad{bottom:calc(111px + var(--safe-bottom))}
-  .haloPillar{width:7.6%;height:53%}
+  .haloPillar{width:11.2%;height:53%}
   #wheelView{width:min(96%,62cqh);bottom:calc(108px + var(--safe-bottom))}
 }
 @container (max-height:440px){

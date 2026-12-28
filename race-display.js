@@ -43,20 +43,25 @@ const RaceDisplay=(()=>{
     panel.hidden=g.mode==='pit';
     const gear=find('gearBox'),rpm=find('rpmText'),speed=find('speed'),lamps=panel.querySelectorAll('i');
     const order=find('raceOrder'),board=timing(g),spray=find('spray');
-    el.classList.toggle('grid-race',!!g.field.length);
+    const grid=!!g.field.length;
+    el.classList.toggle('grid-race',grid);
     order.hidden=!g.field.length;
-    order.innerHTML='<div><b></b><i></i><strong></strong><em></em><small></small></div>'.repeat(Math.min(g.field.length+1,5));
+    order.innerHTML='<div><b></b><i></i><strong></strong><em></em><small></small><span class="timePenalty" hidden></span></div>'.repeat(Math.min(g.field.length+1,5));
     const entrants=[{id:-1,teamIndex:g.teamIndex,name:driver},...g.field.map(a=>({
       id:a.id,teamIndex:a.teamIndex,name:Racing.teams[a.teamIndex][3+Math.floor(a.id/11)][0]
     }))];
-    let lastRank=-1,previousLeds=-1,nextSpray=0,previousSide=0;
+    let lastRank=-1,previousPenalty=-1,previousLeds=-1,nextSpray=0,previousSide=0;
     function leaderboard(){
-      if(!g.field.length||g.elapsed-lastRank<.12)return;
+      if(previousPenalty===g.penalty&&g.elapsed-lastRank<.12)return;
+      previousPenalty=g.penalty;
+      order.hidden=!grid&&!g.penalty;
+      el.classList.toggle('has-penalty',g.penalty>0);
+      if(order.hidden)return;
       lastRank=g.elapsed;
       const ids=board.rank(),start=Math.max(0,Math.min(ids.length-5,ids.indexOf(0)-2));
       for(let i=0;i<order.childElementCount;i++){
         const row=order.children[i],index=ids[start+i],a=entrants[index];
-        const [place,team,name,tyre,delta]=row.children;
+        const [place,team,name,tyre,delta,penalty]=row.children;
         if(row.dataset.id!==String(index)){
           row.dataset.id=index;row.classList.toggle('mine',!index);
           team.style.background=Racing.teams[a.teamIndex][1];name.textContent=a.name;
@@ -66,18 +71,21 @@ const RaceDisplay=(()=>{
         const compound=index?(g.water>.45?'W':'M'):g.rubber;
         set(tyre,compound);tyre.dataset.tyre=compound;
         set(delta,board.gap(index));
+        const seconds=index?g.field[index-1].penalty:g.penalty;
+        penalty.hidden=!seconds;
+        set(penalty,seconds?'+'+seconds+' s':'');
       }
     }
     function flecks(){
       if(!g.loose||g.v<3){previousSide=0;return}
-      if(g.elapsed<nextSpray||spray.childElementCount>24)return;
+      if(g.elapsed<nextSpray||spray.childElementCount>56)return;
       const side=(g.loose&5)?((g.loose&10)?(Math.random()<.5?1:-1):-1):1;
       const first=!previousSide;
-      previousSide=side;nextSpray=g.elapsed+(first?.17:.32);
-      for(let i=0;i<(first?12:4);i++){
+      previousSide=side;nextSpray=g.elapsed+(first?.11:.23);
+      for(let i=0;i<(first?23:7);i++){
         const dot=document.createElement('i'),st=dot.style;
-        const size=(1+Math.random()**2*8)*Math.min(1,g.v/16);
-        const x=side*(15+Math.random()*31),y=18+Math.random()*54;
+        const size=(1.6+Math.random()**2*12)*Math.min(1,g.v/16);
+        const x=side*(9+Math.random()*39),y=13+Math.random()*62;
         st.left=50+x+'%';st.top=y+'%';st.width=size+'px';
         st.background=g.water>.3?'#573923':'#ae895e';
         spray.append(dot);
@@ -85,7 +93,7 @@ const RaceDisplay=(()=>{
         const hit='rotate('+Math.floor(Math.random()*180)+'deg)';
         const life=dot.animate([{transform:from,opacity:.2},{offset:.17,transform:hit,opacity:.8},
           {offset:.48,transform:hit,opacity:.58},{transform:'translateY(12px) '+hit,opacity:0}],
-          {duration:420+Math.random()*1040,easing:'ease-out'});
+          {duration:780+Math.random()*1520,easing:'ease-out'});
         life.onfinish=()=>dot.remove();
       }
     }

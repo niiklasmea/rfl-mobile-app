@@ -3,26 +3,71 @@
 const Track = (() => {
   const {min,max,sin,cos,PI}=Math;
   const clamp=(n,a,b)=>max(a,min(b,n));
-  function build(c){
-    const points=c.points.trim().split(/\s+/).map(p=>p.split(',').map(Number));
-    points.push(points[0]);
-    const arc=[0],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-    for(let i=1;i<points.length;i++)arc.push(arc[i-1]+dist(points[i-1],points[i]));
-    const count=Math.ceil(c.meters/4),scale=c.meters/arc.at(-1),step=c.meters/count;
-    let j=1;
-    const raw=Array.from({length:count},(_,i)=>{
-      const u=i*step/scale;
-      while(arc[j]<=u)j++;
-      return points[j].map((v,k)=>(v+(points[j-1][k]-v)*(arc[j]-u)/(arc[j]-arc[j-1]))*scale);
+  // Sakhir GP: closed cubic spans in the same coordinate system as the league map.
+  // Handle directions control turn-in and exit separately, especially for 9/10 and 14/15.
+  // Turn order checked against the FIA Bahrain GP circuit map, 2025, and the curvature
+  // profile against TUMFTM/racetrack-database (tracks/Sakhir.csv). No external data at runtime.
+  function sakhir(){
+    const nodes=[
+      [16.3,147.5,2.1], [20.7,14.4,1.9], [21.55,11.1,43],[24.1,10.05,91],
+      [27.5,11.7,134], [38.5,22.7,134],[42.2,24.3,95],[46.9,23.3,72],
+      [61.6,18.3,72], [68.7,17.1,90], [75.4,18,101],
+      [198.1,41.65,101],[203.7,43.6,133],[205.5,48.6,179],[203,55.8,218],
+      [195.1,62.9,234],[180.1,74.1,232],[166.4,87.6,224],[160.3,96.85,204],
+      [156.21,105.86,211],[152.1,110.34,242],[143.4,112.16,277],
+      [130.78,110.46,276],[122.2,111.96,247],[114.5,118.5,218],
+      [87.6,152.6,218],[83.05,155.95,255],[78.7,154.6,323],
+      [77.42,149.5,362],[78.2,141.4,369.3],[87.94,81.4,369.3],
+      [86.55,68.12,338],[81.45,61.37,311],[74.35,55.29,310],
+      [70.64,55.21,242],[68.89,58.4,188],[65.4,84.6,186],[63.9,111,182.5],
+      [59.13,216.9,182.5],[59.6,221.34,151],[63.2,224.4,110],
+      [72.5,226.16,88],[85.8,223.25,65],[97.65,215.28,42],
+      [104.6,203.5,23],[108.4,193.95,21],[114.2,185.48,44],
+      [123.04,177.62,64],[138.1,174.43,91],[151.15,178.32,116.5],
+      [172.48,188.93,116.5],[180.1,195.47,141],[184.1,204.05,187],
+      [179.1,211.76,230],[169.78,217.85,240.7],[26.4,298.25,240.7],
+      [20.46,299.9,283],[16.36,296.5,335.5],[11.52,285.57,336],
+      [10.1,277.7,360],[10.49,269.4,2.6]
+    ];
+    const points=[];
+    nodes.forEach(([x,y,a],i)=>{
+      const [u,v,b]=nodes[(i+1)%nodes.length],d=Math.hypot(u-x,v-y);
+      const h=d/(3*Math.cos((((a-b+540)%360)-180)*PI/720)**2);
+      const ax=x+h*sin(a*PI/180),ay=y-h*cos(a*PI/180),bx=u-h*sin(b*PI/180),by=v+h*cos(b*PI/180);
+      const n=Math.ceil(d*3);
+      for(let j=0;j<n;j++){
+        const t=j/n,r=1-t;
+        points.push([r**3*x+3*r*r*t*ax+3*r*t*t*bx+t**3*u,r**3*y+3*r*r*t*ay+3*r*t*t*by+t**3*v]);
+      }
     });
-    const path=raw.map((_,i)=>{
+    return points;
+  }
+  function build(c){
+    const bahrain=c.id==='bh-2002'||c.name==='Bahrain International Circuit';
+    const points=bahrain?sakhir():c.points.trim().split(/\s+/).map(p=>p.split(',').map(Number));
+    const count=Math.ceil(c.meters/(bahrain?2:4)),step=c.meters/count;
+    function space(vertices){
+      const arc=[0],closed=vertices.concat([vertices[0]]);
+      for(let i=1;i<closed.length;i++)arc.push(arc[i-1]+Math.hypot(closed[i][0]-closed[i-1][0],closed[i][1]-closed[i-1][1]));
+      let j=1;
+      const path=Array.from({length:count},(_,i)=>{
+        const u=i/count*arc.at(-1);
+        while(arc[j]<=u)j++;
+        return closed[j].map((v,k)=>v+(closed[j-1][k]-v)*(arc[j]-u)/(arc[j]-arc[j-1]));
+      });
+      return {path,length:arc.at(-1)};
+    }
+    const raw=space(points).path,span=bahrain?6:7;
+    const smooth=raw.map((_,i)=>{
       let x=0,z=0;
-      for(let k=-6;k<=6;k++){
-        const [u,v]=raw[(count+i+k)%count],w=(7-Math.abs(k))/49;
+      for(let k=1-span;k<span;k++){
+        const [u,v]=raw[(count+i+k)%count],w=(span-Math.abs(k))/(span*span);
         x+=u*w;z-=v*w;
       }
-      return {x,z};
+      return [x,z];
     });
+    const uniform=space(smooth),scale=c.meters/uniform.length;
+    const path=uniform.path.map(([x,z])=>({x:x*scale,z:z*scale}));
     const at=i=>path[(i%count+count)%count];
     path.forEach((p,i)=>{
       const a=at(i-2),b=at(i+2),angle=Math.atan2(b.x-a.x,b.z-a.z);
@@ -32,21 +77,22 @@ const Track = (() => {
       const a=at(i-3),b=at(i+3);
       p.bend=Math.atan2(b.dx*a.dz-b.dz*a.dx,b.dx*a.dx+b.dz*a.dz)/(6*step);
     });
-    // In Bahrain, use the turn-ins, apexes and exits visible in the supplied lap.
-    // Metres along our centreline, lateral offset (+ right), optional apex speed in km/h.
-    const bahrain=c.name==='Bahrain International Circuit';
+    // Each gate describes distance from the grid, lateral position (+ right),
+    // and an optional AI apex speed. The ribbon itself never sets a driver's speed.
     const markers=[
-      [0,-3.9],[455,-4.75],[497,-4.25],[568,4.35,85],[608,1.6],[674,-4.45,140],
-      [784,4.2,215],[970,-3],[1275,-4.65],[1372,4.45,115],[1485,-4.4],
-      [1560,-3.6],[1662,-3.9],[1732,4.2,157],[1856,-4.35,181],[1930,.8],
-      [2039,-4.7],[2115,4.45,93],[2205,-4.35],[2410,4.15],[2495,-2.8,161],
-      [2538,1.6],[2583,-4.5,72],[2662,4.65],[3160,4.7],[3234,4.6],
-      [3306,-4.55,145],[3400,3.8],[3490,-3.8,224],[3600,-4.3],
-      [3712,4.2,205],[3865,-4.5],[3910,-4.1],[3979,4.45,127],[4105,-4.45],
-      [4640,-4.65],[4700,-4.1],[4770,4.4,116],[4850,-4.5],[4970,-4.55],[c.meters,-3.9]
+      [0,-3.85],[425,-4.55],[506,-4.65],[548,-1.7],[571,4.62,82],[595,.2],
+      [625,-.6],[643,-1.8],[673,-4.4,147],[712,.2],[787,4.46,223],
+      [956,-1.9],[1180,-4.45],[1291,-4.7],[1365,4.5,115],[1398,2.4],
+      [1461,-4.5],[1560,-3.75],[1635,-4.3,214],[1732,4.56,161],[1870,-4.55,181],
+      [1925,1.3],[2015,-4.55],[2050,-4.36],[2126,4.6,93],[2185,-4.5],
+      [2300,1.25],[2400,4.55],[2483,-3.86,163],[2542,2.82],[2583,-4.59,74],
+      [2644,4.56],[2876,3.98],[3196,4.5],[3247,4.6],[3292,-4.52,133],
+      [3378,3.13],[3500,-3.7],[3550,-4.5],[3652,4.31,220],[3728,3.43],
+      [3850,-4.55],[3914,-3.44],[3961,4.58,132],[4087,-4.45],
+      [4510,-4.15],[4699,-4.61],[4769,4.56,117],[4816,-2.36],[4846,4.1,180],
+      [4950,-4.5],[c.meters,-3.85]
     ];
-    // Other circuits use a smoothed inside line with room on the outside for turn-in.
-    const offsets=path.map((p,j)=>clamp(250*p.bend-175*at(j+19).bend-135*at(j-17).bend,-4.8,4.8));
+    const offsets=bahrain?null:path.map((p,j)=>clamp(250*p.bend-175*at(j+19).bend-135*at(j-17).bend,-4.8,4.8));
     let marker=0;
     for(let i=0;i<count;i++){
       const p=at(i),s=i*step;
@@ -58,15 +104,50 @@ const Track = (() => {
         p.line=0;
         for(let k=-8;k<=8;k++)p.line+=offsets[(i+k+count)%count]*(9-Math.abs(k))/81;
       }
-      p.limit=clamp(Math.sqrt(23/Math.max(.001,Math.abs(p.bend)-.006)),18,93);
+      p.limit=bahrain?93:clamp(Math.sqrt(23/Math.max(.001,Math.abs(p.bend)-.006)),18,93);
     }
-    if(bahrain)for(const [m,,speed] of markers)if(speed){
-      for(let j=-4;j<=4;j++)at(Math.round(m/step)+j).limit=speed/3.6+Math.abs(j)*.25;
+    if(bahrain){
+      // Minimise changes of heading per metre across the entire closed line.
+      // Compare world-space chords, since the inside wheels cover a shorter arc.
+      const offset=path.map(p=>p.line),slope=new Float64Array(count);
+      const chords=path.map(()=>({x:0,z:0,len:0}));
+      for(let pass=0;pass<140;pass++){
+        slope.fill(0);
+        for(let i=0;i<count;i++){
+          const a=path[i],b=at(i+1),q=chords[i];
+          const dx=b.x+b.dz*b.line-a.x-a.dz*a.line,dz=b.z-b.dx*b.line-a.z+a.dx*a.line;
+          q.len=Math.sqrt(dx*dx+dz*dz);
+          q.x=dx/q.len;q.z=dz/q.len;
+        }
+        for(let i=0;i<count;i++){
+          const j=(i+count-1)%count,k=(i+1)%count,a=chords[j],b=chords[i];
+          const turn=(a.z*b.x-b.z*a.x)*2/(a.len+b.len);
+          const f=turn/a.len,g=turn/b.len;
+          slope[j]+=f*(a.z*path[j].dz+a.x*path[j].dx);
+          slope[k]+=g*(b.z*path[k].dz+b.x*path[k].dx);
+          slope[i]-=f*(a.z*path[i].dz+a.x*path[i].dx)+g*(b.z*path[i].dz+b.x*path[i].dx);
+        }
+        for(let i=0;i<count;i++){
+          const p=path[i],d=min(step,chords[i].len,chords[(i+count-1)%count].len);
+          p.line=clamp(p.line-.1*d**3*slope[i]+.0007*(offset[i]-p.line),-4.72,4.72);
+        }
+      }
+      for(const [m,,speed] of markers)if(speed){
+        for(let j=-7;j<=7;j++)at(Math.round(m/step)+j).limit=speed/3.6+Math.abs(j)*.16;
+      }
+    }
+    // Cap the speed at tighter parts of compound bends, then propagate it in both directions.
+    if(bahrain){
+      for(const p of path)p.limit=min(p.limit,Math.sqrt(21/max(.001,Math.abs(p.bend)-.0058)));
     }
     // Sweep backwards from each apex and account for the car's braking distance.
     for(let j=2*count-1;j>=0;j--){
       const p=at(j),v=at(j+1).limit;
-      p.limit=min(p.limit,Math.sqrt(v*v+2*step*min(36,16+.35*v)));
+      p.limit=min(p.limit,Math.sqrt(v*v+2*step*min(40,18+.34*v)));
+    }
+    for(let i=0;i<2*count;i++){
+      const prev=at(i-1),p=at(i);
+      p.limit=min(p.limit,Math.sqrt(prev.limit**2+2*step*14));
     }
     function sample(s){
       const f=s/step,i=Math.floor(f),p=at(i),q=at(i+1),t=f-i;
@@ -79,9 +160,30 @@ const Track = (() => {
       return clamp((a+(b-a)*(offset-j))*grip,18,89);
     }
     // The painted kerb and its green apron are hard surfaces.
-    const curb=(j,d)=>d*at(j).bend>.002||d*at(j+8).bend<-.004||d*at(j-9).bend<-.004;
+    const curb=(j,d)=>d*at(j).bend>.002||d*at(j+Math.round(32/step)).bend<-.004||d*at(j-Math.round(36/step)).bend<-.004;
     const looseEdge=(s,x)=>curb(Math.floor(s/step),Math.sign(x))?8.6:6.8;
-    return {curb,looseEdge,path,pathScale:1/scale,sample,target,at,step,count,length:c.meters};
+    // Approximate height profile shared by chassis attitude, road mesh and gravity.
+    const rises=[[0,0],[510,-1.1],[1420,10.6],[1870,7.2],[2180,4.7],[2610,.5],
+      [3140,.8],[3670,10.4],[3950,8.3],[4740,2.1],[c.meters,0]];
+    function elevation(s){
+      const u=((s%c.meters)+c.meters)%c.meters/c.meters;
+      if(bahrain){
+        const m=u*c.meters;
+        let j=1;while(m>rises[j][0])j++;
+        const [start,a]=rises[j-1],[end,b]=rises[j],f=(m-start)/(end-start);
+        return a+(b-a)*f*f*(3-2*f);
+      }
+      const a=u*2*PI;
+      switch(c.id){
+        case 'be-1925':return 17*sin(a-.71)+6*cos(a*3)-12*Math.exp(-((u-.086)**2)/.00078);
+        case 'jp-1962':return 4.7*sin(a)+2.4*sin(a*3);
+        case 'nl-1948':return 2.2*sin(a*3);
+        default:return 0;
+      }
+    }
+    const slope=s=>(elevation(s+2)-elevation(s-2))/4;
+    const outline=path.filter((_,j)=>j%3===0).map(p=>(p.x/scale).toFixed(2)+','+(-p.z/scale).toFixed(2)).join(' ');
+    return {curb,slope,elevation,outline,looseEdge,path,pathScale:1/scale,sample,target,at,step,count,length:c.meters};
   }
 
   function renderer(canvas,track,index){
@@ -161,7 +263,7 @@ const Track = (() => {
       };
       const start=Math.floor(g.s/step)-1;
       let end=start;
-      for(;end<start+64;end++){
+      for(;end<start+Math.ceil(256/step);end++){
         const a=at(end);
         if(a.dx*p.dx+a.dz*p.dz<.22&&end>start+3)break;
       }
@@ -194,14 +296,14 @@ const Track = (() => {
               poly(j%2?'#427832':'#a2c658',[bx,by],[bx+bk*.035,by-bk*(.07+.07*(j%3))],[bx+.07*bk,by]);
             }
           }
-          if(index===0&&id%12===0){
+          if(index===0&&id%Math.round(48/step)===0){
             const [x,y,k]=pa(side*12);box('#606a75',x,y,k*.17,-k*12);box('#fff',x-k,y-k*12,k*2,k*.95);
           }else if(index!==0&&id%4===0){
             const [x,y,k]=pa(side*15);
             tree(x,y,k,id);
           }
           const wall=(low,top,color)=>poly(color,...[pa(side*10,low),pa(side*10,top),pb(side*10,top),pb(side*10,low)].map(pt=>pt.slice(0,2)));
-          if(id<18&&side===-1){
+          if(id*step<72&&side===-1){
             const [x,y,u]=pa(side*12);
             box('#304156',x-u*6,y-u*5,u*6,u*5);
             for(let j=0;j<4;j++)box(j%2?'#f06a50':'#a6bacf',x-u*6,y-u*(1.9+j*.9),u*6,u*.35);
@@ -225,9 +327,22 @@ const Track = (() => {
           title(x-9*u,y-7.5*u,18*u,2.7*u);
         }
         if(g.guide){
-          const x=a.line,y=b.line,delta=g.v-track.target(i*step,g.water,g.wear,g.abs);
-          poly(delta>1?'#ff5743':delta>-5?'#ffce36':'#74ffc8',pa(x-.4,0),pa(x+.4,0),pb(y+.4,0),pb(y-.4,0));
+          const x=a.line,y=b.line;
+          poly('#46ffe288',pa(x-.37,0),pa(x+.37,0),pb(y+.37,0),pb(y-.37,0));
+          poly('#a0ffeb',pa(x-.34,0),pb(y,0),pa(x+.34,0),project(sample(i*step+step*.67),.33*x+.67*y));
         }
+      }
+      for(const mark of g.skids){
+        const ahead=(mark.s-g.s+count*step)%(count*step);
+        if(ahead>(end-start)*step&&ahead<count*step-4)continue;
+        const a=sample(mark.s),b=sample(mark.toS),w=mark.width/2;
+        poly('#15151caa',project(a,mark.x-w),project(a,mark.x+w),project(b,mark.toX+w),project(b,mark.toX-w));
+      }
+      for(const f of g.debris){
+        const q=Handling.debrisPose(f,g.elapsed),ahead=(q.s-g.s+count*step)%(count*step);
+        if(ahead>(end-start)*step&&ahead<count*step-4)continue;
+        const [x,y,k]=project(sample(q.s),q.x,q.height),r=k*f.size;
+        poly('#12151b',[x-r/2,y],[x,y-r*.36],[x+r/2,y]);
       }
     }
     // Rear suspension, slicks and aero are projected in the car's local coordinate frame.
@@ -266,7 +381,7 @@ const Track = (() => {
       panel('#0006',-1.06,1.06,.02,-.24,4.55);
       panel('#0003',-1.14,1.14,.015,-.34,4.7);
       panel(dark,-1.08,1.08,.24,3.48,.57);
-      panel(accent,-1.08,1.08,.265,3.55,.085);
+      if(g.damage.nose<.4)panel(accent,-1.08,1.08,.265,3.55,.085);
       for(const d of [-1,1]){
         wheel(.82*d,3.04,.345);
         panel(mid,0,.85*d,.39,2.96,.21);
@@ -282,13 +397,15 @@ const Track = (() => {
         wheel(.84*d,.44,.38);
         panel(dark,.11*d,.56*d,.17,-.05,.65);
         face(mid,[.18*d,.16,.15],[.29*d,.16,.15],[.28*d,.89,0],[.21*d,.89,0]);
-        face(paint,[.61*d,.65,-.04],[.61*d,1.02,-.04],[.61*d,1.02,.52],[.61*d,.72,.57]);
+        if(g.damage.rear<.6)face(paint,[.61*d,.65,-.04],[.61*d,1.02,-.04],[.61*d,1.02,.52],[.61*d,.72,.57]);
       }
-      face(dark,[-.62,.65,0],[.62,.65,0],[.62,1,0],[-.62,1,0]);
-      panel(paint,-.62,.62,1,0,.45);
-      face(accent,[-.62,.65,0],[.62,.65,0],[.62,.69,0],[-.62,.69,0]);
-      const [tx,ty]=v(0,.735,-.02);
-      ctx.font='italic 900 '+(.275*F/base)+'px Arial';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('RFL',tx,ty);
+      if(g.damage.rear<.85){
+        face(dark,[-.62,.65,0],[.62,.65,0],[.62,1,0],[-.62,1,0]);
+        panel(paint,-.62,.62,1,0,.45);
+        face(accent,[-.62,.65,0],[.62,.65,0],[.62,.69,0],[-.62,.69,0]);
+        const [tx,ty]=v(0,.735,-.02);
+        ctx.font='italic 900 '+(.275*F/base)+'px Arial';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('RFL',tx,ty);
+      }
       for(let j=-4;j<=4;j++){
         const a=j*.116;
         face('#0a1018',[a,.08,-.09],[a+.03,.08,-.09],[a+.03,.23,-.09],[a,.23,-.09]);
@@ -298,7 +415,7 @@ const Track = (() => {
         for(const z of [.33,.47])panel('#101018',.37*d,.85*d,.4,z,.065);
       }
       const [lx,ly]=v(0,.31,0);
-      for(let j=0;j<3;j++){
+      for(let j=0;j<3&&g.damage.rear<.85;j++){
         const [ax,ay]=v(-.58,.94-j*.08,.01);
         const width=.19*F/base;
         box(j===0?paint:accent,ax,ay,width*(1-j*.2),.028*F/base);

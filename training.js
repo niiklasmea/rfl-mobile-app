@@ -48,7 +48,7 @@
       [t('Gas und Bremse','Throttle & braking'),t('W / ↑ beschleunigt, S / ↓ bremst. Auf dem Handy kannst du Lenken und Gas gleichzeitig gedrückt halten.','W / ↑ accelerates, S / ↓ brakes. Hold steering and throttle together on touchscreens.')],
       [t('Lenken','Steering'),t('Lenke mit A / D oder ← / →. Im Cockpit kannst du das Lenkrad seitlich ziehen. Beim manuellen Schalten tippst du links zum Runter- und rechts zum Hochschalten. Die Lenkhilfe findest du in den Renneinstellungen.','Steer with A / D or ← / →. Drag the cockpit wheel sideways to steer. In manual mode, tap the left grip to downshift or the right to upshift. Optional steering assistance is in Race settings.')],
       [t('Getriebe und Zustand','Gears and condition'),t('Leertaste schaltet hoch, Umschalt schaltet runter. Bei zu hoher Drehzahl greift der niedrigere Gang kurz nicht. Mit M siehst du Schäden und den Verschleiß pro Reifen. T wechselt bei Wetterumschwung auf Regenreifen.','Space shifts up and Shift shifts down. Downshifting too early briefly cuts drive. M shows damage and wear for each tyre. T fits wet tyres in changing conditions.')],
-      [t('Ideallinie','Racing line'),t('Grün heißt Gas geben, Gelb heißt Gas wegnehmen, Rot heißt bremsen. Ohne ABS können die Räder blockieren. Ohne Traktionskontrolle kann das Heck ausbrechen.','Green means accelerate, yellow means lift, red means brake. Without ABS you can lock up. Without traction control the rear can slide.')],
+      [t('Ideallinie','Racing line'),t('Die Linie zeigt nur den Weg. Du wählst deinen Bremspunkt selbst. Ohne ABS können die Räder blockieren. Ohne Traktionskontrolle kann das Heck ausbrechen.','The line only shows the route. Choose your own braking points. Without ABS you can lock up. Without traction control the rear can slide.')],
       [t('Start und Box','Launch & pit'),t('Warte, bis alle fünf Lichter ausgehen. Frühstart kostet 5 s. Bei wechselhaftem Wetter wechselst du mit T oder per Display auf Regenreifen. Beim Boxentraining triffst du dreimal die grüne Zone.','Wait for all five lights to go out. A jump start adds 5 s. In changing conditions, press T or tap to fit wet tyres. In pit practice, hit the green zone three times.')],
       [t('Kamera und Pause','Camera & pause'),t('C wechselt ins Cockpit und zurück. P pausiert. Mit ⛶ öffnest du das Vollbild. In der Pause kannst du die Fahrt beenden oder mit Leertaste fortsetzen.','C switches cameras, P pauses. Use ⛶ for full screen. Pause to end the session or press Space to continue.')],
       [t('Training am Renntag','Race day'),t('Von 20 bis 21 Uhr Berliner Zeit ist die Strecke gesperrt. Danach geht es mit dem nächsten Grand Prix weiter.','Practice closes from 20:00 to 21:00 Berlin time. The next circuit opens afterwards.')]
@@ -205,7 +205,7 @@
       <div class="dash"><div class="timing"><div class="timingHead"><img src="./assets/rfl-timing.png" alt="RFL"> <b>RACE</b></div><strong id="lapInfo"></strong><div id="raceOrder"></div><div class="lapTimes"><span id="watch"></span><span id="record"></span></div></div>
       <div class="tools">${drawButton('camBtn','◉',t('Kamera wechseln (C)','Switch camera (C)'))}${drawButton('statusBtn','M',t('Fahrzeugstatus (M)','Car status (M)'))}${drawButton('holdGame','Ⅱ','Pause')}${drawButton('fullGame',expanded?'×':'⛶',t('Vollbild','Full screen'))}</div></div>
       <div class="race-banner" id="raceBanner"></div>
-      <div class="mini-track"><svg viewBox="${c.viewBox}"><polygon points="${c.points}"/><circle fill="#fff" stroke="#fd3821" stroke-width="3" r="7"/></svg></div>
+      <div class="mini-track"><svg viewBox="${c.viewBox}"><polygon points="${track.outline}"/><circle fill="#fff" stroke="#fd3821" stroke-width="3" r="7"/></svg></div>
       <div id="driveReadout"></div>
       <div id="shiftPad" hidden>${drawButton('gearMinus','−',t('Runterschalten','Shift down'))}${drawButton('gearPlus','+',t('Hochschalten','Shift up'))}</div>
       <div class="pedals"><div>${drawButton('left','‹',t('Links','Left'))}${drawButton('right','›',t('Rechts','Right'))}</div>
@@ -267,7 +267,7 @@
   function press(id){
     if(!g||g.paused||g.phase==='end'||g.totalled||!updateClock())return;
     if(id==='gas'&&g.phase==='lights'&&!g.penalty){
-      g.penalty=5;g.reaction=0;g.earlyUntil=g.lightsOut+2;
+      g.penalty=5;g.reaction=0;
     }
     held.add(id);$(id)?.classList.add('on');
   }
@@ -401,18 +401,13 @@
     if(g.totalled){set('raceBanner',t('Totalschaden','Car retired'));return}
     if(lights){
       const count=Math.min(5,Math.floor(g.elapsed/.51)+1);
-      const html='<div class="lights">'+Array.from({length:5},(_,i)=>'<i class="'+(i<count?'lit':'')+'"></i>').join('')+'</div>'+
-        (g.penalty?t('Frühstart +5 s','Jump start +5 s'):'');
+      const html='<div class="lights">'+Array.from({length:5},(_,i)=>'<i class="'+(i<count?'lit':'')+'"></i>').join('')+'</div>';
       if(b.innerHTML!==html)b.innerHTML=html;
     }else{
       const info=pit?t('Triff die grüne Zone','Hit the green zone'):
         g.stop>0?'PIT   '+g.stop.toFixed(1)+' s':
-        g.missUntil>g.elapsed?t('Verschaltet','Missed shift'):
-        g.earlyUntil>g.elapsed?t('Frühstart +5 s','Jump start +5 s'):g.elapsed<g.lightsOut+1.3?'GO!':
-        g.split>g.elapsed?secs(g.results.at(-1)):
-        g.lock?t('Räder blockieren','Lock-up'):g.slip>.3?t('Schlupf','Wheelspin'):
-        Math.abs(g.x)>track.looseEdge(g.s,g.x)?t('Zurück auf die Strecke','Rejoin the track'):
-        g.v>track.target(g.s,g.water,g.wear,g.abs)+2?t('Bremsen','Brake'):'';
+        !g.penalty&&g.elapsed<g.lightsOut+1.3?'GO!':
+        g.split>g.elapsed?secs(g.results.at(-1)):'';
       if(b.childElementCount)b.replaceChildren();
       set('raceBanner',info);
     }
@@ -458,7 +453,7 @@
       tip=onTime?t('Auf nassem Asphalt früher bremsen.','Brake earlier in the wet.'):t('Wechsle bei etwa 40 % Nässe auf Regenreifen.','Switch to wets at around 40% water.');
     }
     if(g.field.length)score='P'+display.position()+' / 23 · '+score;
-    if(g.penalty)score+='  (+5 s)';
+    if(g.penalty)score+='  (+'+g.penalty+' s)';
     if(g.lockTime>1)tip=t('Blockierte Räder für ','Locked wheels for ')+g.lockTime.toFixed(1)+t(' s. Löse die Bremse vor dem Einlenken.',' s. Ease off the brakes before turning in.');
     else if(g.spinTime>2)tip=t('Gib am Kurvenausgang dosierter Gas.','Apply throttle progressively on exit.');
     $('summary').hidden=false;

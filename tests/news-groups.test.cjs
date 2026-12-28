@@ -41,9 +41,9 @@ test('1.5.8 does not change bell, mobile push or Discord news',()=>{
   assert.deepEqual(splitNews([item('1.5.8'),...previous],groups),splitNews(previous,groups));
 });
 
-test('the wheel and halo builds belong to 1.5.5 without re-announcing the release',()=>{
+test('the training builds belong to 1.5.5 without re-announcing the release',()=>{
   const base=[item('1.5.5'),item('1.5.3')];
-  const fixes=['1.6.0','1.5.9','1.5.8','1.5.7','1.5.6'].map((v,i)=>item(v,18-i));
+  const fixes=['1.6.1','1.6.0','1.5.9','1.5.8','1.5.7','1.5.6'].map((v,i)=>item(v,18-i));
   const training=groups.find(g=>g.id==='rfl-1.5.5-training');
   assert(fixes.every(f=>training.versions.includes(f.releaseVersion)));
   assert.deepEqual(splitNews([...fixes,...base],groups),splitNews(base,groups));

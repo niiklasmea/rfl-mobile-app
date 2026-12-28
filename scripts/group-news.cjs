@@ -4,6 +4,8 @@ function groupNews(items,groups=[]){
   for(const item of items){
     const group=groups.find(entry=>entry.versions.includes(item.releaseVersion));
     if(group){
+      // Silent follow-up builds retain the original date and delivery identity.
+      if(group.anchorVersion && item.releaseVersion!==group.anchorVersion)continue;
       if(group.silent || grouped.has(group.id))continue;
       grouped.add(group.id);
       result.push({id:group.id,publishedAt:item.publishedAt,title:group.title,body:group.body,action:group.action||'notifications'});

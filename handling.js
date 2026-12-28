@@ -101,7 +101,7 @@ const Handling=(()=>{
     if(!g.tyres)initialise(g);
     if(g.totalled){g.v=0;return 0}
     const gas=keys.has('gas'),brake=keys.has('brake');
-    const steer=Number(keys.has('right'))-Number(keys.has('left'));
+    const steer=Number(keys.has('right'))-Number(keys.has('left'))||g.wheelInput||0;
     const p=track.sample(g.s),grass=abs(g.x)>track.looseEdge(g.s,g.x),speed=g.v;
     g.missed=max(0,g.missed-dt);
     g.hitDelay=max(0,g.hitDelay-dt);

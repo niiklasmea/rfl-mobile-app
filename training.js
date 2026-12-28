@@ -24,11 +24,11 @@
   const laps=()=>config.distance.endsWith('%')?Math.ceil(circuits[state.index].laps*parseInt(config.distance)/100):Number(config.distance);
   const options=(arr,selected)=>arr.map(([k,label])=>'<option value="'+k+'" '+(String(k)===String(selected)?'selected':'')+'>'+label+'</option>').join('');
   const root=$('garage'),held=new Set();
-  let state=now(),g,display,track,render,frame=0,last=0,expanded=false;
+  let state=now(),g,display,wheelControls,track,render,frame=0,last=0,expanded=false;
   const visible=()=>$('practice').classList.contains('active');
   function reset(){
     Motors.mute();observer.disconnect();room?.dispose();room=null;render?.dispose?.();
-    cancelAnimationFrame(frame);frame=0;held.clear();display=g=render=track=null;
+    cancelAnimationFrame(frame);frame=0;held.clear();wheelControls=display=g=render=track=null;
     document.body.classList.remove('in-race');
     if(expanded||document.fullscreenElement===$('cockpit'))leaveFull();
   }
@@ -46,7 +46,7 @@
     const toggle=(key,name)=>'<label class="assist"><input id="'+key+'" type="checkbox" '+(config[key]?'checked':'')+'><span>'+name+'</span></label>';
     const instructions=[
       [t('Gas und Bremse','Throttle & braking'),t('W / ↑ beschleunigt, S / ↓ bremst. Auf dem Handy kannst du Lenken und Gas gleichzeitig gedrückt halten.','W / ↑ accelerates, S / ↓ brakes. Hold steering and throttle together on touchscreens.')],
-      [t('Lenken','Steering'),t('Lenke mit A / D oder ← / →. In den Renneinstellungen kannst du eine Lenkhilfe zuschalten.','Steer with A / D or ← / →. Optional steering assistance is in Race settings.')],
+      [t('Lenken','Steering'),t('Lenke mit A / D oder ← / →. Im Cockpit kannst du das Lenkrad seitlich ziehen. Beim manuellen Schalten tippst du links zum Runter- und rechts zum Hochschalten. Die Lenkhilfe findest du in den Renneinstellungen.','Steer with A / D or ← / →. Drag the cockpit wheel sideways to steer. In manual mode, tap the left grip to downshift or the right to upshift. Optional steering assistance is in Race settings.')],
       [t('Getriebe und Zustand','Gears and condition'),t('Leertaste schaltet hoch, Umschalt schaltet runter. Bei zu hoher Drehzahl greift der niedrigere Gang kurz nicht. Mit M siehst du Schäden und den Verschleiß pro Reifen. T wechselt bei Wetterumschwung auf Regenreifen.','Space shifts up and Shift shifts down. Downshifting too early briefly cuts drive. M shows damage and wear for each tyre. T fits wet tyres in changing conditions.')],
       [t('Ideallinie','Racing line'),t('Grün heißt Gas geben, Gelb heißt Gas wegnehmen, Rot heißt bremsen. Ohne ABS können die Räder blockieren. Ohne Traktionskontrolle kann das Heck ausbrechen.','Green means accelerate, yellow means lift, red means brake. Without ABS you can lock up. Without traction control the rear can slide.')],
       [t('Start und Box','Launch & pit'),t('Warte, bis alle fünf Lichter ausgehen. Frühstart kostet 5 s. Bei wechselhaftem Wetter wechselst du mit T oder per Display auf Regenreifen. Beim Boxentraining triffst du dreimal die grüne Zone.','Wait for all five lights to go out. A jump start adds 5 s. In changing conditions, press T or tap to fit wet tyres. In pit practice, hit the green zone three times.')],
@@ -54,7 +54,7 @@
       [t('Training am Renntag','Race day'),t('Von 20 bis 21 Uhr Berliner Zeit ist die Strecke gesperrt. Danach geht es mit dem nächsten Grand Prix weiter.','Practice closes from 20:00 to 21:00 Berlin time. The next circuit opens afterwards.')]
     ];
     root.innerHTML=`
-    <div class="garage-head"><div class="eyebrow">RFL  /  ${t('Training','Practice')}  04</div><div class="pilot"><i></i><strong id="pilotName"></strong></div></div>
+    <div class="garage-head"><div class="eyebrow">RFL  /  ${t('Training','Practice')}  ·  1.5.5</div><div class="pilot"><i></i><strong id="pilotName"></strong></div></div>
     <div class="tabrail">${[t('Start','Start'),t('Renneinstellungen','Race settings'),t('Anleitungen','Instructions')].map((s,i)=>'<button data-tab="'+i+'"><small>0'+(i+1)+'</small>'+s+'</button>').join('')}</div>
     <div class="showroom">
       <div class="car-stage"><canvas id="carStage"></canvas>
@@ -182,7 +182,7 @@
     if(!wasFull)root.innerHTML='<div id="cockpit"></div>';
     $('cockpit').innerHTML=`
       <canvas id="road"></canvas>
-      <div id="visor" hidden><div class="haloTop"></div><div class="haloPillar"></div><div class="surround"></div></div>
+      <div id="visor" hidden><div class="haloTop"></div><div class="haloPillar"></div></div>
       <div id="wheelView" hidden aria-hidden="true"><div id="wheelRim"><div class="wheelPanel"></div></div></div>
       <div id="spray" aria-hidden="true"></div>
       <div id="bestToast" hidden role="status"></div>
@@ -225,6 +225,7 @@
     }
     $('camBtn').onclick=switchCamera;
     $('camBtn').hidden=!!render.fallback||g.mode==='pit';
+    wheelControls=FormulaWheel.mount($('cockpit'),g,shift);
     display=RaceDisplay.mount($('cockpit'),g,driver());
     render.resize();render.draw(g);hud();observer.disconnect();observer.observe($('road'));
     $('finishDrive').onclick=exitDrive;
@@ -247,6 +248,7 @@
   }
   function switchCamera(){
     if(!g||$('camBtn').hidden||g.phase==='end')return;
+    wheelControls.reset();
     g.view=config.view=g.view==='chase'?'cockpit':'chase';
     render.draw(g);if(!g.paused)hud();
     $('visor').hidden=$('wheelView').hidden=g.view!=='cockpit';
@@ -296,7 +298,7 @@
   for(const id of ['openFriends','openSettings','openNotifications','openHelp','designButton'])$(id).addEventListener('click',autoPause);
   function pause(){
     if(!g||g.phase==='end'||!updateClock())return;
-    held.forEach(release);g.paused=!g.paused;
+    wheelControls.reset();held.forEach(release);g.paused=!g.paused;
     $('holdGame').textContent=g.paused?'▶':'Ⅱ';
     $('holdGame').ariaLabel=g.paused?t('Fortsetzen','Resume'):'Pause';
     $('pauseCard').hidden=!g.paused;
@@ -371,7 +373,7 @@
     Motors.update(g);
     const wheel=$('wheelView');
     $('visor').hidden=wheel.hidden=g.view!=='cockpit'||g.mode==='pit';
-    if(!wheel.hidden)$('wheelRim').style.transform='rotate('+g.wheelAngle*2.85+'rad)';
+    if(!wheel.hidden)wheelControls.update();
     display.update(g,!wheel.hidden);
     $('statusBtn').hidden=g.mode==='pit';
     const lights=g.phase==='lights',pit=g.phase==='pit';

@@ -21,6 +21,7 @@ const APP_FILES = [
   "./assets/vendor/nav.woff2",
   "./assets/vendor/space.woff2",
   "./liveries.js",
+  "./steering-wheel.js",
   "./race-display.js",
   "./assets/rfl-timing.png",
   "./assets/cars/mclaren.png",

@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {groupNews}=require('../scripts/group-news.cjs');
+const {groupNews,splitNews}=require('../scripts/group-news.cjs');
 const groups=require('../release-groups.json');
 const item=(version,day=13)=>({id:'commit-'+version,publishedAt:`2026-11-${day}T16:00:00+01:00`,title:{de:'RFL-APP '+version},body:{de:'Old note'},action:'home',releaseVersion:version});
 
@@ -21,7 +21,6 @@ test('regenerating a grouped release keeps its push deduplication identity stabl
 });
 
 test('1.5.3 is shown in the bell only, future broadcasts still work',()=>{
-  const {splitNews}=require('../scripts/group-news.cjs');
   const publicVersion=item('1.5.2');
   const quiet=item('1.5.3',14);
   const {bell,broadcast}=splitNews([item('1.5.5',15),quiet,quiet,publicVersion],groups);
@@ -31,7 +30,6 @@ test('1.5.3 is shown in the bell only, future broadcasts still work',()=>{
 });
 
 test('silent 1.5.4 leaves both the bell and the push/Discord feed untouched',()=>{
-  const {splitNews}=require('../scripts/group-news.cjs');
   const history=[item('1.5.3'),item('1.5.2')];
   const silent=item('1.5.4',14);
   assert.deepEqual(splitNews([silent,silent,...history],groups),splitNews(history,groups));
@@ -39,7 +37,15 @@ test('silent 1.5.4 leaves both the bell and the push/Discord feed untouched',()=
 });
 
 test('1.5.8 does not change bell, mobile push or Discord news',()=>{
-  const {splitNews}=require('../scripts/group-news.cjs');
   const previous=[item('1.5.7'),item('1.5.6'),item('1.5.5')];
   assert.deepEqual(splitNews([item('1.5.8'),...previous],groups),splitNews(previous,groups));
+});
+
+test('the 1.5.9 wheel belongs to 1.5.5 without re-announcing the release',()=>{
+  const base=[item('1.5.5'),item('1.5.3')];
+  const fixes=['1.5.9','1.5.8','1.5.7','1.5.6'].map((v,i)=>item(v,18-i));
+  const training=groups.find(g=>g.id==='rfl-1.5.5-training');
+  assert(fixes.every(f=>training.versions.includes(f.releaseVersion)));
+  assert.deepEqual(splitNews([...fixes,...base],groups),splitNews(base,groups));
+  assert.deepEqual(splitNews(fixes,groups),{bell:[],broadcast:[]});
 });

@@ -36,11 +36,6 @@
 #cockpit .tools #statusBtn[aria-pressed=true]{color:#09111a;background:#a5ecb0}
 #cockpit .mini-track{width:clamp(85px,10vw,125px);background:#09111b85;border-color:transparent}
 #visor,#pauseCard{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.haloTop{position:absolute;top:-11%;height:22%;width:112%;left:-6%;border-radius:0 0 55% 55%;border-bottom:clamp(12px,2.1vw,32px) solid #101217;box-shadow:0 3px 1px #333843,inset 0 -3px 2px #484f55;background:linear-gradient(#06080e 51%,transparent 52%)}
-.haloPillar{position:absolute;left:48.2%;width:3.6%;height:56.6%;top:9%;clip-path:polygon(0 0,100% 0,71% 7%,61% 83%,95% 100%,5% 100%,39% 83%,29% 7%);background:linear-gradient(90deg,#4a4b4d,#15181e 42%,#0b0c10 57%,#646767);opacity:.84}
-.surround{position:absolute;bottom:-48%;height:83%;width:96%;left:2%;border-radius:55% 55% 0 0;background:linear-gradient(#171b21,#04080c 26%);border-top:5px solid #474e55;box-shadow:0 -4px 0 var(--paint),inset 0 13px 10px #020408}
-#cockpit #wheelRim{background:repeating-linear-gradient(115deg,#16191b 0 3px,#101318 3px 6px);border-inline-color:#0c0e11;border-radius:21% 21% 29% 29%;box-shadow:0 -5px 2px #292f34,inset 0 0 0 2px #49525b}
-#cockpit #wheelRim:before,#cockpit #wheelRim:after{background:radial-gradient(circle at 22% 14%,#3de5ac 6%,#06090c 7% 9%,transparent 10%),radial-gradient(circle at 71% 16%,#f46144 6%,#090b0e 7% 9%,transparent 10%),radial-gradient(circle at 40% 43%,#5bb1ff 6%,#040404 7% 9%,transparent 10%),radial-gradient(circle at 42% 77%,#101317 10%,#687584 13%,#0a1014 19%,#cdad47 20% 22%,transparent 23%)}
 #shiftPad{position:absolute;bottom:calc(122px + var(--safe-bottom));inset-inline:var(--inset);pointer-events:none;display:flex;justify-content:space-between}
 #shiftPad button{pointer-events:auto;font:600 25px Barlow;width:57px;height:40px;border-radius:12px;border:1px solid #fff5;background:#0b1222d9}
 #carHealth{position:absolute;top:calc(66px + var(--safe-top));right:var(--inset);padding:14px;width:clamp(225px,23%,305px);pointer-events:none;z-index:3}
@@ -69,8 +64,6 @@
   #carHealth{top:calc(67px + var(--safe-top));width:205px;padding:11px}
 }
 @media(max-aspect-ratio:1/1){
-  .surround{bottom:-42%;width:114%;left:-7%}
-  .haloPillar{height:51.8%;width:6%;left:47%}
 }
 @media(max-height:500px){
   #carHealth{width:170px;padding:8px;top:52px}
@@ -117,7 +110,6 @@
   #openPhoto{gap:4px}
 }
 /* Wheel and chase camera share one live instrument cluster. */
-.wheelPanel{display:grid;place-items:center;width:62%;height:78%}
 #cockpit .wheelPanel:empty{display:none}
 #driveReadout{width:100%;display:grid;align-items:center;justify-items:center;grid-template-columns:1fr 1.06fr 1fr;position:relative;container-type:inline-size;aspect-ratio:2.33;border:1px solid #555961;border-radius:9% / 20%;background:linear-gradient(180deg,#14191e,#06080be8 27%,#020507ed);box-shadow:0 6px 15px #0007,inset 0 0 0 3px #07090c;color:white;font:700 14px/1 Space,sans-serif;pointer-events:none}
 #cockpit>#driveReadout{position:absolute;bottom:calc(18px + var(--safe-bottom));left:50%;transform:translateX(-50%);width:clamp(195px,19vw,286px)}
@@ -132,8 +124,6 @@
 .shiftLights i:nth-child(n+6){color:#ff4846}
 .shiftLights i:nth-child(n+11){color:#9e86ff}
 .shiftLights i.active{background:currentColor;box-shadow:0 0 1.65cqw currentColor,0 0 .45cqw white}
-#cockpit #wheelView{bottom:calc(5px + var(--safe-bottom));width:clamp(275px,37%,465px)}
-#cockpit #wheelRim{aspect-ratio:2.65}
 #spray{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #spray i{position:absolute;aspect-ratio:.86;border-radius:41% 55% 40% 72%;box-shadow:inset 1px 1px 1.5px #ffe4a38c,2px 3px 4px #150f058c,3px -4px 1px -1px #906844;filter:blur(.65px)}
 /* Five nearest positions, measured at the same point on track */
@@ -164,7 +154,6 @@
   #cockpit .lapTimes{padding:2px 7px}
 }
 @media(max-aspect-ratio:1/1){
-  #cockpit #wheelView{bottom:calc(110px + var(--safe-bottom));width:clamp(265px,75%,360px)}
   #cockpit>#driveReadout{bottom:calc(114px + var(--safe-bottom));width:min(182px,52vw)}
   #cockpit.grid-race .race-banner{top:36%}
   #cockpit.grid-race #bestToast{top:26%;font-size:13px}
@@ -178,7 +167,6 @@
   #cockpit #carHealth:not([hidden])~.dash .timing{visibility:hidden}
 }
 @media(max-height:500px){
-  #cockpit #wheelView{width:clamp(218px,33%,278px);bottom:0}
   #cockpit>#driveReadout{bottom:7px;width:156px}
   #cockpit .timing #record{display:none}
   #cockpit.grid-race #bestToast{max-width:38%}
@@ -239,4 +227,40 @@
   #cockpit .timingHead{padding-inline:6px}
   #cockpit #carHealth:not([hidden])~.race-banner:has(.lights){top:4%;left:33%;padding:5px}
   #cockpit .lights i{width:15px}
+}
+
+/* The dash sits in the physical recess. Keep the unrotated input area stable. */
+#cockpit{container-type:size}
+.fwCowl{position:absolute;inset:auto 0 0;width:100%;height:43%}
+.haloTop{position:absolute;top:-11%;left:-6%;width:112%;height:21%;border-radius:0 0 55% 55%;border-bottom:clamp(10px,4cqh,38px) solid #101217;box-shadow:0 2px 1px #343b46,inset 0 -3px 2px #8b9196;background:linear-gradient(#06080e 51%,transparent 52%)}
+.haloPillar{position:absolute;left:48.2%;width:3.6%;height:55%;top:8%;clip-path:polygon(0 0,100% 0,71% 7%,61% 83%,95% 100%,5% 100%,39% 83%,29% 7%);background:linear-gradient(90deg,#4a4b4d,#15181e 42%,#0b0c10 57%,#646767)}
+#wheelView{position:absolute;bottom:max(0px,var(--safe-bottom));width:min(54%,78cqh,720px);left:50%;transform:translateX(-50%);cursor:grab;touch-action:none}
+#wheelView:active{cursor:grabbing}
+#wheelRim{aspect-ratio:1000/468;position:relative;transform-origin:50% 52%;will-change:transform;pointer-events:none}
+.fwBody{display:block;width:100%;height:100%}
+.wheelPanel{position:absolute;left:28.2%;width:43.6%;top:15.6%;height:40.7%}
+.wheelPanel #driveReadout{height:100%;border:0;border-radius:4%;box-shadow:inset 0 1px 5px #448bcc52;background:linear-gradient(155deg,#163048,#021222 50%,#081932)}
+.wheelPanel #driveReadout .metric{margin:0;gap:2.7cqw}
+.wheelPanel #driveReadout .metric strong{font-size:9.5cqw;letter-spacing:-.08em}
+.wheelPanel #driveReadout .metric label{font-size:5cqw;color:#a6e5ff}
+.wheelPanel #driveReadout .dial{margin:1cqw 0 0;width:98%}
+.wheelPanel #gearBox{font-size:23cqw}
+.wheelPanel .shiftLights{width:73%;top:-19%;height:13%;align-items:center}
+.wheelPanel .shiftLights i{width:3.1cqw}
+.wheelPanel .shiftLights i.active{box-shadow:0 0 2cqw .6cqw currentColor,inset 0 0 1cqw #fff9}
+.fwInputs{position:absolute;left:29%;width:42%;height:4%;top:59%;display:grid;grid-template-columns:1fr 19% 1fr;align-items:center;gap:5%;background:#0007}
+.fwInputs img{width:100%;height:100%;object-fit:contain;filter:brightness(0) invert(1)}
+.fwInputs i{height:67%;background:repeating-linear-gradient(90deg,#030711 0 2%,transparent 2% 10%),#ff503d;transform-origin:right}
+.fwInputs i:last-child{transform-origin:left;background-color:#3bf496}
+@container (aspect-ratio < 1/1){
+  .fwCowl{width:152%;left:-26%;height:47%}
+  #shiftPad{bottom:calc(111px + var(--safe-bottom))}
+  .haloPillar{width:6%;left:47%;height:54%}
+  #wheelView{width:min(96%,62cqh);bottom:calc(108px + var(--safe-bottom))}
+}
+@container (max-height:440px){
+  #wheelView{width:min(54%,82cqh);bottom:0}
+}
+@container (max-width:530px) and (min-height:441px) and (aspect-ratio >= 1/1){
+  #wheelView{width:70%;bottom:104px}
 }

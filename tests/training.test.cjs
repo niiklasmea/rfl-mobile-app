@@ -185,9 +185,22 @@ test('all liveries, timing logo and audio are packaged, including the offline bu
  const {specs}=require('../liveries.js');
  const sw=fs.readFileSync(require.resolve('../service-worker.js'),'utf8');
  assert.equal(new Set(specs.map(s=>s.file)).size,teams.length);
- for(const asset of [...specs.map(s=>'assets/cars/'+s.file+'.png'),'assets/engine-v8.js','assets/rfl-timing.png','liveries.js','race-display.js']){
+ for(const asset of [...specs.map(s=>'assets/cars/'+s.file+'.png'),'assets/engine-v8.js','assets/rfl-timing.png','liveries.js','steering-wheel.js','race-display.js']){
    assert.ok(fs.existsSync(require.resolve('../'+asset)));assert.ok(sw.includes('./'+asset));
  }
  const game=fs.readFileSync(require.resolve('../training.js'),'utf8');
  assert.doesNotMatch(game,/config\.sound|toggle\('sound'|Training gestoppt|Kontakt · M|tyreSelect|lapSelect/);
+});
+
+test('continuous steering input turns proportionally, keyboard takes priority, release recentres',()=>{
+  const circuit=build(circuits[0]),steer=(car,key)=>{
+    for(let i=0;i<17;i++)handling.move(car,circuit,new Set(key?[key]:[]),1/60);
+    return car.wheelAngle;
+  };
+  const drag=car({v:22,wheelInput:.34}),full=car({v:22,wheelInput:1});
+  assert.ok(steer(drag)>0);
+  assert.ok(Math.abs(drag.wheelAngle/steer(full)-.34)<.005);
+  assert.ok(steer(drag,'left')<0);
+  drag.wheelInput=0;
+  assert.ok(Math.abs(steer(drag))<.01);
 });

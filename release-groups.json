@@ -1,12 +1,10 @@
 [
-  { "versions": ["1.5.8"], "silent": true },
-  { "versions": ["1.5.7"], "silent": true },
-  { "versions": ["1.5.6"], "silent": true },
   {
     "id": "rfl-1.5.5-training",
     "versions": [
-      "1.5.5"
+      "1.5.5", "1.5.6", "1.5.7", "1.5.8", "1.5.9"
     ],
+    "anchorVersion": "1.5.5",
     "title": {
       "de": "RFL-APP 1.5.5",
       "en": "RFL-APP 1.5.5"

@@ -26,7 +26,7 @@
 #cockpit{height:clamp(390px,calc(100dvh - 130px),800px);position:relative;overflow:hidden;border-radius:20px;isolation:isolate;color:#fff;user-select:none;touch-action:none;--inset:max(12px,var(--safe-left),var(--safe-right));font-variant-numeric:tabular-nums;background:#142230}
 #cockpit button{color:white;font-weight:700;touch-action:none}
 .in-race #garage{padding:12px 0}
-.in-race :is(#winterSnow,#midnightSky),.sim-full :is(.bar,.footer){display:none}
+.in-race #midnightSky,.sim-full :is(.bar,.footer){display:none}
 body.sim-full{overflow:hidden}
 body.sim-full #practice{animation:none;transform:none}
 #cockpit.expand,#cockpit:fullscreen{position:fixed;inset:0;z-index:90;width:100%;height:100dvh;border-radius:0}

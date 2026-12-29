@@ -94,23 +94,6 @@
   });
   const trigger=$('designButton'),menu=$('designMenu'),key='rfl-special-design-v1';
   const looks=Array.from(menu.querySelectorAll('button'));
-  const snow=document.createElement('div');
-  snow.id='winterSnow';
-  snow.setAttribute('aria-hidden','true');
-  function setWinter(on) {
-    document.documentElement.classList.toggle('winter',on);
-    if(!on){snow.remove();return;}
-    if(!snow.childElementCount){
-      for(let i=0;i<46;i++){
-        const flake=document.createElement('i');
-        flake.style.cssText='left:'+Math.random()*100+'%;font-size:'+(7+Math.random()*12)+'px;animation-duration:'+(10+Math.random()*14)+'s;animation-delay:-'+Math.random()*25+'s;opacity:'+(0.19+Math.random()*.42);
-        flake.style.setProperty('--flake-y',Math.random()*100+'%');
-        flake.textContent=i%2?'·':'❄';
-        snow.append(flake);
-      }
-    }
-    document.body.append(snow);
-  }
   // Paint only a small, transparent area near the edge of the screen.
   // Compute positions from elapsed time so a slow frame can't speed up the burst.
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -179,7 +162,6 @@
     const choice=looks.some(b=>b.dataset.look===value)?value:'standard';
     document.documentElement.classList.toggle('midnight',choice==='midnight');
     looks.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===choice)));
-    setWinter(choice==='winter');
     updateSky();
   }
   function toggleMenu(open){
@@ -202,8 +184,7 @@
     const label=t('Sonder-Design','Special design');
     trigger.title=label;trigger.setAttribute('aria-label',label);
     trigger.querySelector('span').textContent=menu.querySelector('strong').textContent=label;
-    looks[1].lastChild.textContent=t('Winter-Edition','Winter Edition');
-    looks[2].lastChild.textContent=t('Silvester-Edition', 'New Year’s Eve');
+    menu.querySelector('[data-look="midnight"]').lastChild.textContent=t('Silvester-Edition', 'New Year’s Eve');
     $('openHomeTrailer').lastElementChild.textContent=t('Saisontrailer','Season trailer');
     $('circuitClose').setAttribute('aria-label',t('Schließen','Close'));
     $('circuitPrev').setAttribute('aria-label',t('Vorheriges Rennen','Previous race'));
@@ -213,6 +194,6 @@
   window.addEventListener('rfl:language-changed',translate);
   window.addEventListener('rfl:screen-changed',()=>{if(dialog.open)dialog.close();nextRace()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)nextRace()});
-  setDesign(readSetting(key));
+  setDesign(document.documentElement.classList.contains('midnight')?'midnight':'standard');
   translate();renderRaces();
 })();

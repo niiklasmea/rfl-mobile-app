@@ -117,17 +117,6 @@ body:has(#circuitDialog[open]){overflow:hidden}
 #circuitBody summary{cursor:pointer;color:var(--muted);font-size:13px;padding:10px 0}
 #circuitBody a{color:inherit;text-underline-offset:3px}
 #circuitBody details p{font-size:12px;overflow-wrap:anywhere}
-:root.winter{--flare:#86deff;--panel:#101d2d;--panel2:#192b40;--bg:#080f1c;--texture:radial-gradient(ellipse at top,#23405b66,transparent 72%)}
-:root.winter[data-theme=light]{--flare:#076c95;--panel:#fff;--panel2:#ebf6ff;--bg:#edf7ff;--text:#12273d;--muted:#45617e}
-.winter .grid-hero h1 em,.winter .hero-label span,.winter .map-box .layout-map{color:#a7e6ff}
-:root.winter{--grid-photo:url(./assets/sleigh-153.webp)}
-.winter .grid-hero::after{background:linear-gradient(90deg,#040c1df5 0%,#07142791 27%,transparent 55%),linear-gradient(0deg,#071d3944,transparent 30%);border-color:#bbebff55}
-.winter .hero-label::before{background:repeating-linear-gradient(90deg,#a7e6ff 0 7px,transparent 7px 11px)}
-.winter .design-trigger{border-color:var(--flare);color:var(--flare)}
-#winterSnow{position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:15}
-#winterSnow i{position:absolute;top:-25px;font-style:normal;color:#e6faff;animation:snowfall linear infinite;text-shadow:0 0 5px #69c5ff88}
-:root[data-theme=light] #winterSnow i{color:#68aeda}
-@keyframes snowfall{to{transform:translate3d(-6vw,calc(100dvh + 60px),0) rotate(200deg)}}
 @keyframes appear{from{opacity:0;translate:0 8px}to{opacity:1;translate:0}}
 @media(max-width:1120px){
   .design-trigger span{display:none}.bar .design-trigger{padding:0 9px}
@@ -176,9 +165,8 @@ body:has(#circuitDialog[open]){overflow:hidden}
     inset:0 0 auto;aspect-ratio:1.75;background-size:131% auto;background-position:right top;
     mask-image:linear-gradient(#000 79%,transparent 95%);
   }
-  .grid-hero,.winter .grid-hero{padding-top:calc(50vw - 14px)}
-  .grid-hero::after,.winter .grid-hero::after{background:linear-gradient(145deg,#0006,transparent 30%)}
-  .winter .grid-hero{background:#081629}
+  .grid-hero{padding-top:calc(50vw - 14px)}
+  .grid-hero::after{background:linear-gradient(145deg,#0006,transparent 30%)}
   .grid-hero h1{font-size:clamp(48px,12.7vw,65px);margin:10px 0 20px}
   .hero-label{font-size:10px;position:absolute;top:18px;text-shadow:0 1px 5px #000}
   .grid-actions{gap:7px;width:100%}
@@ -208,7 +196,6 @@ body:has(#circuitDialog[open]){overflow:hidden}
   #circuitBody dl div{padding:12px} #circuitBody dd{font-size:clamp(15px,4.4vw,20px)}
   .circuit-top strong{letter-spacing:.06em}
   #circuitTitle{gap:10px;font-size:clamp(30px,8.6vw,48px)}
-  #winterSnow i:nth-child(3n){display:none}
 }
 @media(max-width:380px){
   .bar .account-tools{gap:1px}.profile-name{display:none}
@@ -220,8 +207,6 @@ body:has(#circuitDialog[open]){overflow:hidden}
   .dock small{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
-  #winterSnow i{animation:none;top:var(--flake-y)}
-  #winterSnow i:nth-child(even){display:none}
   .screen.active,#circuitDialog[open]{animation:none}
   .grid-actions button,.dock button,#races button{transition:none}
 }
@@ -236,10 +221,6 @@ body:has(#circuitDialog[open]){overflow:hidden}
 .screen .guide-item{padding:18px}
 .screen .guide-item b{letter-spacing:0}
 .guide-note{border-color:var(--flare)}
-:root.winter .bar{background:color-mix(in srgb,var(--bg) 93%,transparent)}
-:root.winter .grid-hero,:root.winter .map-box{--flare:#a7e6ff}
-:root.winter .grid-cta{color:#071325}
-:root.winter .btn:not(.ghost){background:#086a93;border-color:#1482b4;color:white}
 @media(min-width:900px){#circuitBody dl{grid-template-columns:repeat(6,1fr);gap:7px}#circuitBody dl div{padding:10px}#circuitBody dd{font-size:17px}}
 @media(max-width:620px){.friends-heading h2{font-size:clamp(21px,6.65vw,32px)}.circuit-top button{flex:none}.circuit-top{gap:6px}.circuit-top strong{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.screen.leaving{display:none}}

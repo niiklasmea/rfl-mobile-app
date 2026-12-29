@@ -44,7 +44,6 @@ const APP_FILES = [
   "./assets/grid-2027.png",
   "./assets/rfl-grid-153.webp",
   "./assets/midnight-153.webp",
-  "./assets/sleigh-153.webp",
   "./assets/circuits/ae-2009-0.webp",
   "./assets/circuits/be-1925-0.webp",
   "./assets/circuits/be-1925-1.webp",

@@ -270,3 +270,10 @@
 @container (max-width:530px) and (min-height:441px) and (aspect-ratio >= 1/1){
   #wheelView{width:70%;bottom:104px}
 }
+
+#cockpit.rewinding .race-banner{
+  color:#e4faff;background:#091322e8;border:1px solid #9de8ff75;
+  box-shadow:0 4px 24px #02091652;letter-spacing:.04em;
+  font:700 clamp(14px,1.35vw,22px) Space,sans-serif;font-variant-numeric:tabular-nums
+}
+#cockpit.rewinding #road{filter:saturate(.64) contrast(1.09)}

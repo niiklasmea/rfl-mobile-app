@@ -49,3 +49,12 @@ test('the training builds belong to 1.5.5 without re-announcing the release',()=
   assert.deepEqual(splitNews([...fixes,...base],groups),splitNews(base,groups));
   assert.deepEqual(splitNews(fixes,groups),{bell:[],broadcast:[]});
 });
+
+test('rebuilding 1.5.5 preserves the original notification date and identity',()=>{
+  const original=item('1.5.5');
+  original.publishedAt='2026-12-27T19:11:14+01:00';
+  const rebuild={...original,id:'new-build',publishedAt:'2026-12-29T19:00:00+01:00'};
+  const previous=splitNews([original,item('1.5.3')],groups);
+  assert.deepEqual(splitNews([rebuild,item('1.5.3')],groups),previous);
+  assert.deepEqual(splitNews([rebuild,original,item('1.5.3')],groups),previous);
+});

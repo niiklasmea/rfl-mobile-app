@@ -159,6 +159,47 @@ const Track = (() => {
       const grip=Math.sqrt((1-.43*water)*(1-.36*wear))*(abs?1:.94);
       return clamp((a+(b-a)*(offset-j))*grip,18,89);
     }
+    // Visual advisory only. Build apexes once and use the same metre-based
+    // braking zones in both renderers, including either side of the finish line.
+    const corners=[];
+    path.forEach((p,j)=>{
+      if(p.limit<at(j-1).limit&&p.limit<=at(j+1).limit&&p.limit<87){
+        corners.push({s:j*step,v:p.limit});
+      }
+    });
+    function guideZones(g){
+      const zones=[];
+      const wet=g.rubber==='W'?1-.24*g.water:1-.48*g.water;
+      const grip=wet*(1-.36*g.wear)*({S:1.04,H:.97,W:g.water<.35?.80:1}[g.rubber]||1);
+      const base=16*grip*(g.abs?1:.69),aero=.00113+.004*grip*(g.abs?1:.69);
+      let previous=0,exit=g.v;
+      const current=((g.s%c.meters)+c.meters)%c.meters;
+      const first=corners.findIndex(p=>p.s>=current);
+      for(let j=0;j<corners.length;j++){
+        const corner=corners[(j+max(first,0))%corners.length];
+        const ahead=corner.s-current+(corner.s<current?c.meters:0);
+        if(ahead>540)continue;
+        const v=corner.v*Math.sqrt(grip);
+        // Predict acceleration on the approach, never demand a speed change.
+        const gain=g.brake&&!previous?0:Math.max(1,12-.13*exit);
+        const speed=Math.max(exit,Math.min(89,Math.sqrt(exit*exit+2*gain*(ahead-previous))));
+        previous=ahead;exit=Math.min(speed,v);
+        if(speed<v+2.5)continue;
+        const distance=Math.log((base+aero*speed*speed)/(base+aero*v*v))/(2*aero)+speed*.16;
+        const end=g.s+ahead,start=end-distance;
+        zones.push({warning:start-clamp(speed*.46,9,38),start,end});
+      }
+      return zones;
+    }
+    function guideColor(zones,s){
+      let color=0;
+      for(const zone of zones){
+        if(s<zone.warning||s>zone.end)continue;
+        if(s>=zone.start)return 2;
+        color=1;
+      }
+      return color;
+    }
     // The painted kerb and its green apron are hard surfaces.
     const curb=(j,d)=>d*at(j).bend>.002||d*at(j+Math.round(32/step)).bend<-.004||d*at(j-Math.round(36/step)).bend<-.004;
     const looseEdge=(s,x)=>curb(Math.floor(s/step),Math.sign(x))?8.6:6.8;
@@ -183,7 +224,7 @@ const Track = (() => {
     }
     const slope=s=>(elevation(s+2)-elevation(s-2))/4;
     const outline=path.filter((_,j)=>j%3===0).map(p=>(p.x/scale).toFixed(2)+','+(-p.z/scale).toFixed(2)).join(' ');
-    return {curb,slope,elevation,outline,looseEdge,path,pathScale:1/scale,sample,target,at,step,count,length:c.meters};
+    return {curb,slope,elevation,outline,looseEdge,path,pathScale:1/scale,sample,target,guideZones,guideColor,at,step,count,length:c.meters};
   }
 
   function renderer(canvas,track,index){
@@ -267,7 +308,7 @@ const Track = (() => {
         const a=at(end);
         if(a.dx*p.dx+a.dz*p.dz<.22&&end>start+3)break;
       }
-      const rain=g.water>.16;
+      const rain=g.water>.16,zones=g.guide?track.guideZones(g):[];
       for(let i=end;i>=start;i--){
         const a=at(i),b=at(i+1),id=(i+count)%count,odd=id%2;
         const pa=(x,y)=>project(a,x,y),pb=(x,y)=>project(b,x,y);
@@ -327,9 +368,9 @@ const Track = (() => {
           title(x-9*u,y-7.5*u,18*u,2.7*u);
         }
         if(g.guide){
-          const x=a.line,y=b.line;
-          poly('#46ffe288',pa(x-.37,0),pa(x+.37,0),pb(y+.37,0),pb(y-.37,0));
-          poly('#a0ffeb',pa(x-.34,0),pb(y,0),pa(x+.34,0),project(sample(i*step+step*.67),.33*x+.67*y));
+          const x=a.line,y=b.line,zone=track.guideColor(zones,i*step);
+          poly(['#46ffe288','#ff9200ad','#fa1425c4'][zone],pa(x-.37,0),pa(x+.37,0),pb(y+.37,0),pb(y-.37,0));
+          poly(['#a0ffeb','#ffb332','#ff4249'][zone],pa(x-.34,0),pb(y,0),pa(x+.34,0),project(sample(i*step+step*.67),.33*x+.67*y));
         }
       }
       for(const mark of g.skids){
@@ -358,12 +399,17 @@ const Track = (() => {
         face(c,[x1,y,z],[x2,y,z],[x2,y,z+depth],[x1,y,z+depth]);
       }
       function wheel(x,z,r){
-        const w=.207;
+        const w=.207,slot=(z>1?0:2)+(x>0?1:0);
+        const bent=g.bentWheel===slot;
+        if(bent){
+          const [sx,sy]=v(x,r,z);
+          ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.sign(x)*.39);ctx.translate(-sx,-sy);
+        }
         for(let j=0;j<10;j++){
           const point=(a,b)=>[x+a*w,r+r*cos(b*.29),z-r*sin(b*.29)];
           face(['#555d68','#404653','#343a44','#282e37','#222631','#1c1e26','#191c24','#131721','#10131a','#0d0e15'][j],point(-1,j),point(1,j),point(1,j+1),point(-1,j+1));
         }
-        const coat=g.dirt[(z>1?0:2)+(x>0?1:0)];
+        const coat=g.dirt[slot];
         if(coat>0)for(let j=0;j<20;j++){
           const a=(j*2.39+g.s/.36)%Math.PI;
           const [sx,sy]=v(x+w*.8*cos(j*71),r+r*cos(a),z-r*sin(a));
@@ -377,6 +423,7 @@ const Track = (() => {
           const ox=x+d*w*.73;
           face(g.rubber==='W'?'#3eaeff':'#080a1055',[ox,.68*r,z-r],[ox+.012,.68*r,z-r],[ox+.012,1.84*r,z-r*.55],[ox,1.84*r,z-r*.55]);
         }
+        if(bent)ctx.restore();
       }
       panel('#0006',-1.06,1.06,.02,-.24,4.55);
       panel('#0003',-1.14,1.14,.015,-.34,4.7);
@@ -427,12 +474,24 @@ const Track = (() => {
       if(!W&&!resize())return;
       world(g);car(g);
       if(g.water>0){
-        ctx.strokeStyle='rgba(220,242,255,'+g.water*.63+')';ctx.lineWidth=1.4*scale;ctx.beginPath();
+        const pace=min(1,g.v/86);
+        ctx.strokeStyle='rgba(220,242,255,'+g.water*.44+')';ctx.lineWidth=1.1*scale;ctx.beginPath();
         for(let i=0;i<140;i++){
           const x=W*((i*.618+g.elapsed*.13)%1),y=H*((i*.221+g.elapsed*(1.3+i%3*.4))%1);
-          ctx.moveTo(x,y);ctx.lineTo(x-3*scale,y+H*.025);
+          ctx.moveTo(x,y);ctx.lineTo(x-3*scale+(x-W*.5)*pace*.066,y+H*.022+(y-horizon)*pace*.055);
         }
         ctx.stroke();
+        // Lightweight lens droplets on devices without WebGL.
+        for(let i=0;i<60*g.water;i++){
+          const u=(g.elapsed*.42+i*.718)%1;
+          const dx=(i*.5728%1)-.5,dy=(i*.3377%1)-.5;
+          if(dx*dx+dy*dy<.052)continue;
+          const x=W*(.5+dx*(1+pace*u*u*.42)),y=H*(.5+dy*(1+pace*u*u*.42)+(1-pace)*u*u*.16);
+          const r=(1+i%4)*scale;
+          ctx.globalAlpha=Math.sin(u*PI)*g.water;
+          circle('#020a2033',x,y,r);circle('#ffffff9a',x-r*.26,y-r*.36,r*.29);
+        }
+        ctx.globalAlpha=1;
       }
     }
     return {draw,resize,fallback:true};

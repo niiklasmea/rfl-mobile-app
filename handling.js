@@ -21,7 +21,8 @@ const Handling=(()=>{
       if(g.phase==='lights'||g.raceTime-(g.jumpTime||0)<a.delay){
         const d=gap(a.s,g.s);
         if(d>0&&d<=5.35&&abs(g.x-a.x)<2.04){
-          impact(g,'nose',g.v);g.s-=5.35-d;g.v=0;
+          impact(g,'nose',g.v);if(g.totalled)return;
+          g.s-=5.35-d;g.v=0;
         }
         continue;
       }
@@ -82,7 +83,7 @@ const Handling=(()=>{
         }
         if(d>3.75&&g.v<=a.v)continue;
         const contact=sign(g.x-a.x)*(a.v*sin(a.yaw)-g.v*sin(g.yaw));
-        impact(g,d>3.75?'nose':g.x>a.x?'left':'right',d>3.75?g.v-a.v:contact);
+        impact(g,d>3.75?'nose':g.x>a.x?'left':'right',d>3.75?g.v-a.v:contact,d<0);
         if(g.totalled)return;
         if(d>3.75&&g.v>a.v){g.v=a.v*.92;g.s-=5.35-d}
         else{
@@ -153,13 +154,17 @@ const Handling=(()=>{
       g.contacts[i]={s,x};
     }
   }
-  function impact(g,part,velocity){
-    if(velocity<2||g.totalled||(g.hitDelay>0&&velocity<36))return;
+  function impact(g,part,velocity,rearAxle=false){
+    // A scrape can damage the sidepod without collapsing the suspension.
+    const side=part==='left'||part==='right';
+    const broken=side&&velocity>=10;
+    if(velocity<2||g.totalled||(!broken&&g.hitDelay>0&&velocity<36))return;
     const before=g.damage[part];
     g.damage[part]=min(1,before+.012*velocity+.00048*velocity**2);
     if(g.damage[part]>before)scatter(g,part,g.damage[part]-before);
     const total=Object.values(g.damage).reduce((a,b)=>a+b,0);
-    if(velocity>=36||total>=1.8||((part==='left'||part==='right')&&g.damage[part]>=1)){
+    if(broken||(side&&g.damage[part]>=1))g.bentWheel=(rearAxle?2:0)+(part==='right'?1:0);
+    if(velocity>=36||total>=1.8||g.bentWheel>=0){
       g.totalled=true;g.v=0;g.throttle=0;
     }
     if(before===g.damage[part]&&!g.totalled)return;
@@ -167,7 +172,7 @@ const Handling=(()=>{
     g.hitDelay=.55;g.hits++;
   }
   function initialise(g){
-    Object.assign(g,{tyres:[0,0,0,0],dirt:[0,0,0,0],loose:0,gear:1,rpm:3900,shiftTime:0,shiftCount:0,hitDelay:0,hits:0,missed:0,missUntil:0,damageUntil:0,totalled:false,wall:0,
+    Object.assign(g,{tyres:[0,0,0,0],dirt:[0,0,0,0],loose:0,gear:1,rpm:3900,shiftTime:0,shiftCount:0,hitDelay:0,hits:0,missed:0,missUntil:0,damageUntil:0,totalled:false,bentWheel:-1,wall:0,
       damage:{nose:0,rear:0,left:0,right:0},sideSlip:0,acceleration:0,scrub:0,debris:[],skids:[],contacts:[null,null,null,null],fastest:null});
   }
   function move(g,track,keys,dt){
@@ -206,15 +211,19 @@ const Handling=(()=>{
     const reserve=sqrt(max(.09,.94-(.56*lateral/max(1,rear))**2));
     const traction=rear*reserve;
     const excess=clamp((demand-traction)/max(6,traction)*min(1,36/max(1,speed)),0,1);
-    g.tcActive=g.tc&&excess>.025;
-    g.slip=approach(g.slip,g.tc?max(0,excess-.65)*clamp(lateral/18,0,.28)*abs(g.steer):excess,dt*(excess>g.slip?22:9));
+    // Allow some rear slip before torque reduction, especially on corner exits.
+    g.tcActive=g.tc&&excess>.065;
+    const spin=g.tc?min(excess,.024+excess*(.06+.045*min(1,lateral/15))):excess;
+    g.slip=approach(g.slip,spin,dt*(spin>g.slip?22:9));
     const revTarget=g.missed>0?14700:14700*rev+6000*g.slip;
     g.rpm=approach(g.rpm,clamp(revTarget,3800+g.throttle*1300,15000),dt*16);
     const limit=min(front/bias,rear/(1-bias),(17+.0044*v2)*compound*(1-.18*g.water-.20*g.wear));
-    g.absActive=g.abs&&speed>3&&braking>limit*.94;
+    g.absActive=g.abs&&speed>3&&braking>limit*1.015;
     g.lock=!g.abs&&speed>3&&braking>limit*1.03;
-    const slowing=min(braking,limit)*(g.lock?.64:g.absActive?.93+.024*sin(g.elapsed*80):1);
-    const force=min(demand,traction)*(g.tcActive?.88:1-.29*g.slip);
+    // Allow partial front wheel slip under heavy braking before releasing pressure.
+    const absSlip=g.absActive?clamp((braking/limit-1)*.13,0,.13):0;
+    const slowing=min(braking,limit)*(g.lock?.64:g.absActive?.93-absSlip*.2+.026*sin(g.elapsed*80):1);
+    const force=min(demand,traction)*(g.tcActive?.89:1-.29*g.slip);
     const drag=.52+.00113*v2+(grass?speed*.125+.0033*v2:0)+.036*speed*(g.damage.left+g.damage.right);
     const engineBrake=drive*(1-g.throttle)*(1-g.pressure)*min(3,rev*2.7,speed*.3);
     const tyreDrag=min(speed*.22,lateral*abs(sin(g.sideSlip))*.66);
@@ -222,7 +231,7 @@ const Handling=(()=>{
     g.acceleration=approach(g.acceleration,acc,dt*12);
     g.v=clamp(speed+dt*acc,0,99);
     const travel=g.v*dt;
-    g.frontSpin+=g.lock?0:travel/.36;
+    g.frontSpin+=g.lock?0:travel*(1-absSlip)/.36;
     g.rearSpin+=travel/.36+g.slip*dt*56;
     if(grass)g.off+=dt;
     if(g.lock)g.lockTime+=dt;
@@ -243,7 +252,7 @@ const Handling=(()=>{
     // Bicycle model. Compute front and rear slip angles separately, then
     // spend each axle's remaining friction on cornering and yaw moment.
     const circle=u=>sqrt(max(.025,1-u*u));
-    const frontCap=front*(g.lock?.065:circle(bias*slowing/front));
+    const frontCap=front*(g.lock?.065:circle(bias*slowing/front)*(1-absSlip*.36));
     const rearCap=rear*circle((force-(1-bias)*slowing-engineBrake)/rear*.91)*(1-.56*g.slip);
     const tyre=a=>Math.tanh(a*18)*(1-.09*clamp((abs(a)-.12)*2,0,1));
     const blend=clamp((speed-6)/7,0,1),kinematic=g.v*Math.tan(g.wheelAngle)/3.37;
@@ -275,7 +284,7 @@ const Handling=(()=>{
         const normal=g.v*abs(sin(direction));
         const sideFirst=side*g.yaw;
         const part=sideFirst>.63?'nose':sideFirst<-.18||abs(g.sideSlip)>.32?'rear':side>0?'right':'left';
-        impact(g,part,normal);
+        impact(g,part,normal,sideFirst<0);
         g.v*=clamp(.97-abs(sin(g.yaw))*.51,.42,.97);
       }
       g.wall=side;g.x=side*10.26;g.yaw=-side*.105;g.turn=0;g.sideSlip=0;
@@ -301,6 +310,48 @@ const Handling=(()=>{
     g.peak=max(g.peak,g.v);
     return distance;
   }
-  return {grid,move,traffic,initialise,shift,fastest,impact,debrisPose};
+  // Record before each physics tick. One sample per tick keeps the time
+  // window independent of the screen refresh rate and excludes the crash.
+  const tickRate=60;
+  function rewindBuffer(g){
+    // Retain a second window for another impact just after recovery.
+    const frames=[],windowTicks=3*tickRate,capacity=2*windowTicks;
+    let timer=0,length=0,crashTime=0,earliest=0;
+    function record(){
+      // Skid, contact, debris and fastest-lap entries are immutable.
+      frames.push({...g,field:g.field.map(a=>({...a})),damage:{...g.damage},
+        tyres:g.tyres.slice(),dirt:g.dirt.slice(),contacts:g.contacts.slice(),
+        debris:g.debris.slice(),skids:g.skids.slice(),results:g.results.slice()});
+      if(frames.length>capacity)frames.shift();
+    }
+    function begin(){
+      timer=0;length=min(frames.length,windowTicks);crashTime=g.elapsed;
+      earliest=frames.length-length;
+    }
+    function restore(target,from){
+      for(const key in target)if(!Object.hasOwn(from,key))delete target[key];
+      Object.assign(target,from);
+    }
+    function play(dt){
+      timer+=dt;
+      // Briefly show the impact, then scrub backwards at up to 4x speed.
+      if(timer<=.58)return false;
+      const progress=min(1,(timer-.58)/max(.2,length/(tickRate*4)));
+      const remaining=Math.floor(length*(1-progress));
+      const index=earliest+remaining;
+      if(index<frames.length){
+        const snap=frames[index];
+        frames.length=index;
+        // The steering wheel and timing tower retain these object references.
+        const {field,view,statusPinned,paused}=g;
+        field.forEach((car,i)=>restore(car,snap.field[i]));
+        restore(g,snap);
+        Object.assign(g,{field,view,statusPinned,paused,wheelInput:0,totalled:remaining>0});
+      }
+      return remaining===0;
+    }
+    return {record,begin,play,seconds:()=>crashTime-g.elapsed};
+  }
+  return {grid,move,traffic,initialise,shift,fastest,impact,debrisPose,rewindBuffer,tickRate};
 })();
 if(typeof module!=='undefined')module.exports=Handling;

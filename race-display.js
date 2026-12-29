@@ -29,7 +29,11 @@ const RaceDisplay=(()=>{
       const time=a.t+(b.t-a.t)*Math.min(1,(where-a.s)/(b.s-a.s||1));
       return (ahead?'−':'+')+Math.max(0,player.raceTime-time).toFixed(3);
     }
-    return {tick,rank,gap,position:()=>rank().indexOf(0)+1};
+    function rewind(){
+      for(const log of history)while(log.length&&log.at(-1).t>player.raceTime)log.pop();
+      stamp=-1;tick();
+    }
+    return {tick,rewind,rank,gap,position:()=>rank().indexOf(0)+1};
   }
   function mount(el,g,driver){
     const find=key=>el.querySelector('#'+key);
@@ -108,9 +112,15 @@ const RaceDisplay=(()=>{
       if(count!==previousLeds){
         lamps.forEach((lamp,i)=>lamp.classList.toggle('active',i<count));previousLeds=count;
       }
-      leaderboard();flecks();
+      leaderboard();if(!g.totalled)flecks();
     }
-    return {tick:board.tick,position:board.position,update};
+    function rewind(){
+      board.rewind();
+      lastRank=previousPenalty=-1;
+      nextSpray=previousSide=0;
+      spray.replaceChildren();
+    }
+    return {tick:board.tick,position:board.position,update,rewind};
   }
   return {mount,timing};
 })();

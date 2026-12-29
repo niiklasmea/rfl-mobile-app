@@ -51,11 +51,12 @@ test('traction, brake lock and independent wheel rotation',()=>{
  const tc=car(),raw=car({tc:false});
  drive(tc,'gas',20);drive(raw,'gas',20);
  assert.ok(raw.rearSpin>raw.frontSpin&&raw.spinTime>0);
- assert.equal(tc.rearSpin,tc.frontSpin);
+ assert.ok(tc.rearSpin>tc.frontSpin&&tc.slip>0&&tc.slip<raw.slip*.35);
+ assert.ok(tc.spinTime===0&&tc.tcActive);
  const abs=car({v:30}),lock=car({v:30,abs:false});
  drive(abs,'brake',36);drive(lock,'brake',36);
  assert.ok(!abs.lock&&lock.lock&&lock.frontSpin<lock.rearSpin);
- assert.ok(lock.s>abs.s);
+ assert.ok(lock.s>abs.s&&abs.frontSpin<abs.rearSpin&&abs.frontSpin>abs.rearSpin*.75);
 });
 test('the 22-car AI grid races the player and advances across a whole lap',()=>{
  const g=car({field:handling.grid(22),x:-2.45,steeringAid:true}),t=build(circuits[0]);
@@ -284,5 +285,97 @@ test('AI gives a stationary driver room and completes the opening lap at race pa
     }
     assert.ok(!g.hits&&!g.totalled);
     assert.ok(g.field.every(a=>a.s>=t.length));
+  }
+});
+
+test('a folded wheel ends the run immediately, even after a recent light touch',()=>{
+  for(let i=0;i<4;i++){
+    const g=car({v:41});
+    handling.initialise(g);
+    const side=i%2?'right':'left';
+    handling.impact(g,side,3);
+    assert.ok(!g.totalled&&g.bentWheel===-1&&g.hitDelay>0);
+    handling.impact(g,side,12,i>=2);
+    assert.ok(g.totalled&&g.v===0);
+    assert.equal(g.bentWheel,i);
+  }
+  const g=car({x:10.22,v:55,yaw:.29});
+  handling.move(g,build(circuits[0]),new Set(),1/60);
+  assert.ok(g.totalled&&g.bentWheel===1);
+});
+
+test('three-second rewind restores the pack, race state and track at different display rates',()=>{
+  for(const fps of [20,60,144]){
+    const g=car({field:handling.grid(22),phase:'drive',view:'chase',lap:1,results:[],penalty:5});
+    handling.initialise(g);
+    const rival=g.field[5],buffer=handling.rewindBuffer(g);
+    for(let i=0;i<240;i++){
+      buffer.record();
+      g.elapsed=g.raceTime=(i+1)/handling.tickRate;
+      g.s+=2;rival.s+=3;g.v=50;
+      g.dirt[1]=i;g.tyres[2]=i/300;g.skids.push({s:g.s});
+      if(i===90){
+        g.results.push(90);g.lap=2;g.best=90;g.swapped=.7;rival.lapStart=1.5;
+        g.view='cockpit';g.rubber='W';g.water=.7;
+        handling.fastest(g,90,-1);handling.impact(g,'nose',9);
+      }
+    }
+    handling.impact(g,'right',13,true);
+    buffer.begin();
+    assert.equal(buffer.play(.4),false);
+    assert.equal(g.bentWheel,3);
+    let backwards=0,previous=g.elapsed;
+    for(let i=0;i<fps*2&&g.totalled;i++){
+      buffer.play(1/fps);
+      if(g.elapsed<previous)backwards++;
+      previous=g.elapsed;
+    }
+    assert.ok(backwards>=10);
+    assert.equal(buffer.seconds(),3);assert.equal(g.raceTime,1);
+    assert.ok(!g.totalled&&g.v===50&&g.bentWheel===-1&&g.s===120);
+    assert.equal(g.field[5],rival);assert.equal(rival.s,48+180);
+    assert.ok(!('lapStart' in rival)&&!('swapped' in g)&&!('best' in g));
+    assert.deepEqual(g.results,[]);assert.equal(g.lap,1);assert.equal(g.fastest,null);
+    assert.equal(g.skids.length,60);assert.equal(g.debris.length,0);
+    assert.equal(g.damage.nose,0);assert.equal(g.damage.right,0);
+    assert.equal(g.rubber,'M');assert.equal(g.water,0);
+    assert.equal(g.tyres[2],59/300);assert.equal(g.dirt[1],59);
+    assert.equal(g.view,'cockpit');assert.equal(g.penalty,5);
+    // A second accident must never bring back the discarded future.
+    buffer.record();g.s+=1;g.elapsed+=1/60;handling.impact(g,'nose',41);
+    buffer.begin();assert.ok(buffer.play(2));assert.equal(g.s,0);
+    assert.equal(g.bentWheel,-1);assert.ok(!g.totalled);
+  }
+});
+
+test('timing tower discards crossings from the abandoned future',()=>{
+  const g=car({field:[{s:0}]});
+  const board=require('../race-display.js').timing(g);
+  for(let i=0;i<=4;i++){g.raceTime=i;g.s=i*10;g.field[0].s=i*20;board.tick()}
+  g.raceTime=1;g.s=10;g.field[0].s=20;board.rewind();
+  g.raceTime=2;g.s=24;g.field[0].s=25;board.tick();
+  assert.equal(board.gap(1),'−0.200');
+});
+
+test('the guide paints orange before red and reacts to speed and grip without changing the car',()=>{
+  const t=build(circuits[0]),g=car({s:360,v:75}),initial=structuredClone(g);
+  const zones=t.guideZones(g),first=zones[0];
+  assert.ok(first.end===574&&first.start>440&&first.start<485);
+  assert.equal(t.guideColor(zones,390),0);
+  assert.equal(t.guideColor(zones,first.start-12),1);
+  assert.equal(t.guideColor(zones,first.start+12),2);
+  assert.equal(t.guideColor(zones,580),0);
+  for(const extra of [{wear:.8},{water:1,rubber:'W'},{abs:false}]){
+    assert.ok(t.guideZones({...g,...extra})[0].start<first.start);
+  }
+  assert.ok(t.guideZones({...g,v:39})[0].start>first.start);
+  assert.deepEqual(g,initial);
+  for(const c of circuits){
+    const map=build(c);
+    for(let s=0;s<map.length;s+=74){
+      for(const z of map.guideZones({...g,s})){
+        assert.ok(z.warning<z.start&&z.start<z.end&&z.end>=s);
+      }
+    }
   }
 });

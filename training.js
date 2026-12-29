@@ -25,10 +25,12 @@
   const options=(arr,selected)=>arr.map(([k,label])=>'<option value="'+k+'" '+(String(k)===String(selected)?'selected':'')+'>'+label+'</option>').join('');
   const root=$('garage'),held=new Set();
   let state=now(),g,display,wheelControls,track,render,frame=0,last=0,expanded=false;
+  const tick=1/Handling.tickRate;
+  let rewind,pending=0,crashBest;
   const visible=()=>$('practice').classList.contains('active');
   function reset(){
     Motors.mute();observer.disconnect();room?.dispose();room=null;render?.dispose?.();
-    cancelAnimationFrame(frame);frame=0;held.clear();wheelControls=display=g=render=track=null;
+    cancelAnimationFrame(frame);frame=0;held.clear();wheelControls=display=g=render=track=rewind=null;
     document.body.classList.remove('in-race');
     if(expanded||document.fullscreenElement===$('cockpit'))leaveFull();
   }
@@ -48,7 +50,7 @@
       [t('Gas und Bremse','Throttle & braking'),t('W / ↑ beschleunigt, S / ↓ bremst. Auf dem Handy kannst du Lenken und Gas gleichzeitig gedrückt halten.','W / ↑ accelerates, S / ↓ brakes. Hold steering and throttle together on touchscreens.')],
       [t('Lenken','Steering'),t('Lenke mit A / D oder ← / →. Im Cockpit kannst du das Lenkrad seitlich ziehen. Beim manuellen Schalten tippst du links zum Runter- und rechts zum Hochschalten. Die Lenkhilfe findest du in den Renneinstellungen.','Steer with A / D or ← / →. Drag the cockpit wheel sideways to steer. In manual mode, tap the left grip to downshift or the right to upshift. Optional steering assistance is in Race settings.')],
       [t('Getriebe und Zustand','Gears and condition'),t('Leertaste schaltet hoch, Umschalt schaltet runter. Bei zu hoher Drehzahl greift der niedrigere Gang kurz nicht. Mit M siehst du Schäden und den Verschleiß pro Reifen. T wechselt bei Wetterumschwung auf Regenreifen.','Space shifts up and Shift shifts down. Downshifting too early briefly cuts drive. M shows damage and wear for each tyre. T fits wet tyres in changing conditions.')],
-      [t('Ideallinie','Racing line'),t('Die Linie zeigt nur den Weg. Du wählst deinen Bremspunkt selbst. Ohne ABS können die Räder blockieren. Ohne Traktionskontrolle kann das Heck ausbrechen.','The line only shows the route. Choose your own braking points. Without ABS you can lock up. Without traction control the rear can slide.')],
+      [t('Ideallinie','Racing line'),t('Orange kündigt die Bremszone an, Rot zeigt dir, wo du bremsen solltest. Du bremst selbst. Bei einem Totalschaden spulst du automatisch drei Sekunden zurück.','Orange warns of a braking zone. Red shows where to brake. You control the brakes. A wreck automatically rewinds the race by three seconds.')],
       [t('Start und Box','Launch & pit'),t('Warte, bis alle fünf Lichter ausgehen. Frühstart kostet 5 s. Bei wechselhaftem Wetter wechselst du mit T oder per Display auf Regenreifen. Beim Boxentraining triffst du dreimal die grüne Zone.','Wait for all five lights to go out. A jump start adds 5 s. In changing conditions, press T or tap to fit wet tyres. In pit practice, hit the green zone three times.')],
       [t('Kamera und Pause','Camera & pause'),t('C wechselt ins Cockpit und zurück. P pausiert. Mit ⛶ öffnest du das Vollbild. In der Pause kannst du die Fahrt beenden oder mit Leertaste fortsetzen.','C switches cameras, P pauses. Use ⛶ for full screen. Pause to end the session or press Space to continue.')],
       [t('Training am Renntag','Race day'),t('Von 20 bis 21 Uhr Berliner Zeit ist die Strecke gesperrt. Danach geht es mit dem nächsten Grand Prix weiter.','Practice closes from 20:00 to 21:00 Berlin time. The next circuit opens afterwards.')]
@@ -176,6 +178,7 @@
       results:[],attempts:[],delay:0,penalty:0,split:0};
     Object.assign(g,{manual:config.manual,steeringAid:config.steeringAid});
     Handling.initialise(g);
+    rewind=Handling.rewindBuffer(g);pending=0;
     Motors.start(g);
     const drawButton=(id,char,label)=>'<button type="button" id="'+id+'" aria-label="'+label+'" title="'+label+'">'+char+'</button>';
     const wasFull=expanded&&$('cockpit');
@@ -303,7 +306,7 @@
     $('holdGame').ariaLabel=g.paused?t('Fortsetzen','Resume'):'Pause';
     $('pauseCard').hidden=!g.paused;
     if(g.paused){cancelAnimationFrame(frame);Motors.mute();$('raceBanner').textContent=''}
-    else{Motors.start(g);last=performance.now();frame=requestAnimationFrame(loop)}
+    else{if(!g.totalled)Motors.start(g);last=performance.now();frame=requestAnimationFrame(loop)}
   }
   function tap(){
     if(!g||g.paused||g.phase!=='pit'||g.elapsed<g.delay||!updateClock())return;
@@ -341,27 +344,46 @@
     }
   }
   function step(dt){
+    if(g.phase==='lights'&&g.elapsed+dt>=g.lightsOut)g.phase='drive';
+    const driving=g.phase==='drive'||(g.phase==='lights'&&g.penalty);
+    if(driving)rewind.record();
     g.elapsed+=dt;
+    if(driving)drive(dt);
     if(g.totalled){
-      g.v=0;g.rpm=0;g.throttle=0;
-      if(g.elapsed>=g.damageUntil)exitDrive();
-      return;
+      g.v=g.rpm=g.throttle=pending=0;
+      held.forEach(release);wheelControls.reset();
+      crashBest=g.best;rewind.begin();
+      $('spray').replaceChildren();
     }
-    if(g.phase==='lights'&&g.elapsed>=g.lightsOut)g.phase='drive';
-    if(g.phase==='drive'||(g.phase==='lights'&&g.penalty))drive(dt);
+  }
+  function playBack(dt){
+    if(!rewind.play(dt))return;
+    // A finish line crossed in the discarded three seconds no longer counts.
+    if(crashBest!==g.best){
+      try{
+        if(Number(localStorage.getItem(g.key))===crashBest){
+          if(g.best==null)localStorage.removeItem(g.key);
+          else localStorage.setItem(g.key,g.best);
+        }
+      }catch{}
+    }
+    display.rewind();Motors.start(g);
   }
   const set=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
   function diagnostics(){
     const color=n=>n>.7?'#ff5448':n>.36?'#ffbd39':'#80eb64';
     const panel=$('carHealth');
     panel.querySelectorAll('[data-damage],[data-rubber]').forEach(p=>{
-      const c=color(p.dataset.damage?g.damage[p.dataset.damage]:g.tyres[p.dataset.rubber]);
+      const i=Number(p.dataset.rubber),bent=g.bentWheel===i;
+      if(bent)p.setAttribute('transform','rotate('+(i%2?21:-21)+' '+(i%2?104:16)+' '+(i<2?67:170)+')');
+      else p.removeAttribute('transform');
+      const c=bent?'#ff5448':color(p.dataset.damage?g.damage[p.dataset.damage]:g.tyres[i]);
       p.setAttribute('stroke',c);p.setAttribute('fill',c+'55');
     });
     panel.querySelectorAll('.tyreGauge').forEach((el,i)=>{
-      const value=Math.round(g.tyres[i]*100);
-      el.style.setProperty('--used',value+'%');el.style.setProperty('--ring',color(g.tyres[i]));
-      el.firstElementChild.textContent=value+'%';
+      const bent=g.bentWheel===i,value=bent?100:Math.round(g.tyres[i]*100);
+      el.style.setProperty('--used',value+'%');el.style.setProperty('--ring',bent?'#ff5448':color(g.tyres[i]));
+      el.firstElementChild.textContent=bent?'×':value+'%';
     });
     set('compound',({S:'Soft',M:'Medium',H:'Hard',W:'Wet'})[g.rubber]);
     const d=g.damage;
@@ -370,7 +392,9 @@
     set('rearWear',Math.round(100*d.rear)+'%');
   }
   function hud(){
-    Motors.update(g);
+    const backwards=g.totalled&&rewind.seconds()>0;
+    if(!backwards)Motors.update(g);
+    $('cockpit').classList.toggle('rewinding',backwards);
     const wheel=$('wheelView');
     $('visor').hidden=wheel.hidden=g.view!=='cockpit'||g.mode==='pit';
     if(!wheel.hidden)wheelControls.update();
@@ -383,9 +407,9 @@
     const dot=$('cockpit').querySelector('.mini-track circle'),p=track.sample(g.s);
     dot.setAttribute('cx',p.x*track.pathScale);dot.setAttribute('cy',-p.z*track.pathScale);
     const fast=g.fastest;
-    $('bestToast').hidden=!fast||g.elapsed>fast.until;
+    $('bestToast').hidden=g.totalled||!fast||g.elapsed>fast.until;
     if(fast&&!$('bestToast').hidden)set('bestToast','FASTEST LAP  ·  '+(fast.id===-1?driver():Racing.teams[fast.id%11][0]+' #'+(fast.id+1))+'  '+secs(fast.time));
-    const showStatus=Boolean(g.statusPinned||g.damageUntil>g.elapsed);
+    const showStatus=!backwards&&Boolean(g.statusPinned||g.damageUntil>g.elapsed);
     if($('carHealth').hidden===showStatus){
       $('carHealth').hidden=!showStatus;$('statusBtn').setAttribute('aria-pressed',String(showStatus));
     }
@@ -398,7 +422,7 @@
       $('pitTap').querySelector('b').textContent=g.elapsed<g.delay?g.attempts.at(-1).toFixed(2)+' s':t('Jetzt stoppen','Stop now');
     }
     const b=$('raceBanner');
-    if(g.totalled){set('raceBanner',t('Totalschaden','Car retired'));return}
+    if(g.totalled){set('raceBanner',backwards?'◀◀   −'+rewind.seconds().toFixed(1)+' s':t('Totalschaden','Total damage'));return}
     if(lights){
       const count=Math.min(5,Math.floor(g.elapsed/.51)+1);
       const html='<div class="lights">'+Array.from({length:5},(_,i)=>'<i class="'+(i<count?'lit':'')+'"></i>').join('')+'</div>';
@@ -414,8 +438,14 @@
   }
   function loop(ms){
     if(!g||g.paused||g.phase==='end'||!updateClock())return;
-    let dt=clamp((ms-last)/1000,0,.18);last=ms;
-    while(dt>0&&g&&g.phase!=='end'){const d=Math.min(dt,1/60);step(d);dt-=d}
+    const dt=clamp((ms-last)/1000,0,.18);last=ms;
+    if(g.totalled)playBack(dt);
+    else{
+      pending+=dt;
+      while(pending>=tick&&g&&g.phase!=='end'&&!g.totalled){
+        pending-=tick;step(tick);
+      }
+    }
     if(g&&g.phase!=='end'){render.draw(g);hud();frame=requestAnimationFrame(loop)}
   }
   const observer=new ResizeObserver(()=>{if(room)room.draw(config.team);if(render&&g){render.resize();render.draw(g)}});

@@ -37,7 +37,10 @@ test('grid has 22 seats and same teams as practice selection',()=>{
   assert.equal(teams.length,11);
   const names=teams.flatMap(t=>t.slice(3).map(d=>d[0]));
   assert.equal(new Set(names).size,22);
-  assert.ok(names.includes('Marco Reimi'));
+  const seats=team=>teams.find(t=>t[0]===team).slice(3).map(([name,x])=>[name,x]);
+  assert.deepEqual(seats('Ferrari'),[['Benny Apfelmus',2480],['Marco Reimi',3082]]);
+  assert.deepEqual(seats('Audi'),[['Linus Ninja',2823],['Marc Schnell',3421]]);
+  assert.deepEqual(seats('Cadillac'),[['Jamie Funk',1718],['Kai Mohr',2320]]);
   assert.equal(names.filter(n=>n==='TBC').length,1);
 });
 

@@ -20,7 +20,7 @@ const Racing = (() => {
   const teams=[
     ['McLaren','#ff941f','#132537',['Henry Cooper',965,68,279],['David BMW',1571,68,279]],
     ['Ferrari','#ff3548','#ffed70',['Benny Apfelmus',2480,68,279],['Marco Reimi',3082,68,279]],
-    ['Red Bull Racing','#495ede','#ffcb21',['Nox Fischer',717,490,205],['Hadjar',1318,490,205]],
+    ['Red Bull Racing','#495ede','#ffcb21',['Nox Fischer',717,490,205],['Beno Witch',1318,490,205]],
     ['Mercedes','#45dfcd','#202731',['Firebird',2724,504,203],['Shadybug',3323,504,203]],
     ['Aston Martin','#159a82','#d6f75a',['TJ Rossi',471,847,204],['TBC',1068,819,232]],
     ['Alpine','#448afa','#ffafdc',['Oli Snipz',2980,854,207],['GumbosGoat',3579,854,207]],

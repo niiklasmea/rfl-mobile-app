@@ -59,7 +59,21 @@ const Paddock3D=(()=>{
       [[0,'#677c97'],[.36,'#dfecfc'],[.47,'#ffffff'],[.52,'#465060'],[.8,'#202027'],[1,'#111319']].forEach(([x,col])=>grad.addColorStop(x,col));
       c.fillStyle=grad;c.fillRect(0,0,w,h);
       for(let j=0;j<20;j++){c.fillStyle=j%3?'#242935':'#fbfcff';c.fillRect(j*26,106,17,32)}
-      c.fillStyle='white';c.fillRect(0,61,w,13);
+      // Long strip lights in the garage and soft sky openings along the pit wall.
+      for(let i=0;i<8;i++){
+        c.fillStyle=i%2?'#57627a':'#202b39';c.fillRect(i*64,65,58,27);
+        c.fillStyle='#fdffff';c.fillRect(i*64+2,61,55,9);
+        c.fillRect(i*64+3,75,54,3);
+        c.fillStyle='#bccde4';c.fillRect(i*64+3,141,52,5);
+      }
+      if(showroom){
+        c.fillStyle='#1f2531';c.fillRect(0,0,w,55);
+        for(let i=0;i<4;i++){
+          c.fillStyle=i%2?'#fcece0':'#e7faff';
+          c.fillRect(128*i+16,29,100,21);
+          c.fillStyle='#ffffff';c.fillRect(i*128+8,93,115,8);
+        }
+      }
       if(!showroom&&index===0){
         c.fillStyle='#090f23';c.fillRect(0,0,w,85);
         c.fillStyle='#152037';c.fillRect(0,85,w,44);
@@ -72,14 +86,41 @@ const Paddock3D=(()=>{
     });
     environment.mapping=T.EquirectangularReflectionMapping;
     scene.environment=environment;
+    const lacquer=(color,opts)=>keep(new T.MeshPhysicalMaterial({
+      color,...opts,clearcoat:.82,clearcoatRoughness:.125,envMapIntensity:showroom?1.18:1.04
+    }));
     const paintSets=Liveries.specs.map(({body,trim})=>[
-      mat(body,{metalness:.37,roughness:.23,envMapIntensity:1.04}),mat(trim,{metalness:.23,roughness:.25,side:T.DoubleSide})
+      lacquer(body,{metalness:.42,roughness:.27}),lacquer(trim,{metalness:.28,roughness:.25,side:T.DoubleSide})
     ]);
     const kits=[];
-    const kit=i=>kits[i]??=Liveries.create(i,texture,mat);
+    const kit=i=>kits[i]??=Liveries.create(i,texture,lacquer);
+    // Monotone cubic sections keep the pressure surfaces smooth at the narrow ends.
+    function fairing(rows){
+      const samples=[rows[0]];
+      for(let j=1;j<rows.length;j++){
+        const a=rows[j-1],b=rows[j],dz=b[0]-a[0];
+        const steps=min(6,Math.ceil(dz/.09)+1);
+        for(let i=1;i<steps;i++){
+          const t=i/steps,u=1-t;
+          samples.push(a.map((x,k)=>{
+            const d=(b[k]-x)/dz;
+            function slope(n){
+              if(n<=0||n>=rows.length)return d;
+              const p=rows[n-1],q=rows[n],s=(q[k]-p[k])/(q[0]-p[0]);
+              return s*d>0?2*s*d/(s+d):0;
+            }
+            return x+(b[k]-x)*t*t*(3-2*t)+dz*t*u*(u*slope(j-1)-t*slope(j+1));
+          }));
+        }
+        samples.push(b);
+      }
+      return samples;
+    }
+
     // Duplicate the top and bottom seam to give both sides readable markings.
     function shell(o,m,sections,part){
-      const vertices=[],faces=[],uv=[],N=part?18:8;
+      if(part)sections=fairing(sections);
+      const vertices=[],faces=[],uv=[],N=part?24:8;
       const start=sections[0][0],length=sections.at(-1)[0]-start;
       for(const d of [-1,1]){
         sections.forEach(([z,r,y,h,x=0],j)=>{
@@ -101,6 +142,13 @@ const Paddock3D=(()=>{
       geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
       geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
       geom.setIndex(faces);geom.computeVertexNormals();
+      if(part){
+        const normals=geom.attributes.normal,half=normals.count/2,v=vec(),q=vec();
+        for(let j=0;j<half;j+=N+1)for(const k of [j,j+N]){
+          v.fromBufferAttribute(normals,k).add(q.fromBufferAttribute(normals,k+half)).normalize();
+          normals.setXYZ(k,v.x,v.y,v.z);normals.setXYZ(k+half,v.x,v.y,v.z);
+        }
+      }
       const obj=mesh(o,geom,m,0,0,0);obj.userData.part=part;return obj;
     }
     const radials=Liveries.specs.map(({rear,trim})=>flat(0xffffff,{transparent:true,map:texture(512,128,(c,w,h)=>{
@@ -139,7 +187,7 @@ const Paddock3D=(()=>{
         c.fillStyle=y%5?'#13121353':'#b4b1a720';c.fillRect(0,y,w,.9);
       }
     },true);
-    const slick=mat(0xffffff,{map:tread,roughness:.65,metalness:.035,envMapIntensity:.22});
+    const slick=mat(0xffffff,{map:tread,bumpMap:tread,bumpScale:.0018,roughness:.65,metalness:.035,envMapIntensity:.22});
     const treadWet=texture(512,128,(c,w,h)=>{
       c.drawImage(tread.image,0,0);
       for(const d of [-1,1])for(let x=-42;x<w+36;x+=32){
@@ -161,7 +209,7 @@ const Paddock3D=(()=>{
     ].map(([x,y])=>new T.Vector2(x,y*w)),52)));
     const rivalTyres=[.313,.392].map(w=>keep(new T.LatheGeometry([
       [.01,-.48],[.29,-.5],[.344,-.47],[.36,-.36],[.36,.36],[.344,.47],[.29,.5],[.01,.48]
-    ].map(([x,y])=>new T.Vector2(x,y*w)),24)));
+    ].map(([x,y])=>new T.Vector2(x,y*w)),20)));
     const weave=texture(64,64,c=>{
       c.fillStyle='#101216';c.fillRect(0,0,64,64);
       for(let x=0;x<8;x++)for(let y=0;y<8;y++){
@@ -206,6 +254,9 @@ const Paddock3D=(()=>{
       g.addColorStop(0,'#ffb588ff');g.addColorStop(.24,'#ff3018a0');g.addColorStop(1,'#ff191200');
       c.fillStyle=g;c.fillRect(0,0,96,96);
     }),depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
+    // The player's brake pedal must not change the intensity of the grid's rain lights.
+    const rivalGlow=keep(brakeGlow.clone());
+    const rivalLed=flat(0xc41c0e);
     function wingPlate(o,d){
       const shape=new T.Shape();
       shape.moveTo(-.32,0);shape.lineTo(.266,0);shape.lineTo(.266,.244);
@@ -214,6 +265,66 @@ const Paddock3D=(()=>{
       part.rotation.y=-PI/2;return part;
     }
     const haloRadius=.059,pillarRadius=.053;
+    // Slots, rotor cooling holes and a brushed annulus behind the rotating spokes.
+    const rotor=mat(0xb9c2c9,{metalness:.65,roughness:.36,map:texture(256,256,c=>{
+      c.translate(128,128);c.fillStyle='#252830';c.fillRect(-128,-128,256,256);
+      for(let r=64;r<128;r++){
+        const v=124+Math.round(28*cos(r*1.72)+13*cos(r*.51));
+        c.strokeStyle='rgb('+v+','+v+','+(v+5)+')';c.lineWidth=1.6;
+        c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();
+      }
+      for(let i=0;i<32;i++){
+        c.rotate(TAU/32);c.fillStyle='#121519';
+        for(let j=0;j<3;j++){c.beginPath();c.arc(78+j*17,j*4,3.8,0,TAU);c.fill()}
+      }
+    })});
+    const discFace=keep(new T.CircleGeometry(.176,44));
+    const titanium=mat(0x928272,{metalness:.84,roughness:.31});
+    const fastener=keep(new T.CylinderGeometry(.006,.006,.007,6));
+    function flap(parent,m,x,y,z,width,chord,camber){
+      const profile=new T.Shape();
+      profile.moveTo(0,0);
+      profile.bezierCurveTo(chord*.09,camber*.57,chord*.44,camber*.06,chord,camber);
+      profile.bezierCurveTo(chord*.55,-camber*.3,chord*.04,-camber*.62,0,0);
+      const geometry=new T.ExtrudeGeometry(profile,{depth:width,curveSegments:10,bevelThickness:.003,bevelSize:.003,bevelSegments:2});
+      const blade=mesh(parent,geometry,m,x+width/2,y,z);
+      blade.rotation.y=-PI/2;
+      return blade;
+    }
+    // Merge rigid solid parts in their parent's local space. Steering, damage and
+    // team-specific panels must keep their independent transforms and materials.
+    function batchRigid(parent,moving){
+      const groups=new Map();
+      for(const obj of parent.children){
+        if(!obj.isMesh||obj.children.length||moving.has(obj)||obj.material.transparent)continue;
+        if(!groups.has(obj.material))groups.set(obj.material,[]);
+        groups.get(obj.material).push(obj);
+      }
+      const v=vec(),normal=new T.Matrix3();
+      for(const [material,parts] of groups){
+        if(parts.length<2)continue;
+        const positions=[],normals=[],uv=[],indices=[];
+        for(const obj of parts){
+          obj.updateMatrix();normal.getNormalMatrix(obj.matrix);
+          const geo=obj.geometry,attr=geo.attributes,offset=positions.length/3;
+          for(let i=0;i<attr.position.count;i++){
+            v.fromBufferAttribute(attr.position,i).applyMatrix4(obj.matrix);
+            positions.push(v.x,v.y,v.z);
+            v.fromBufferAttribute(attr.normal,i).applyMatrix3(normal).normalize();
+            normals.push(v.x,v.y,v.z);
+            uv.push(attr.uv.getX(i),attr.uv.getY(i));
+          }
+          if(geo.index)for(const i of geo.index.array)indices.push(offset+i);
+          else for(let i=0;i<attr.position.count;i++)indices.push(offset+i);
+          parent.remove(obj);
+        }
+        const merged=new T.BufferGeometry();
+        merged.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+        merged.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+        merged.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+        merged.setIndex(indices);mesh(parent,merged,material,0,0,0);
+      }
+    }
     function createCar(id,detail){
       const o=group(scene),[paint,trim]=paintSets[id],wheels=[],turns=[],livery=[],badges=[],aero=[],noseParts=[];
       const wraps=[],cockpitParts=[],damageParts=[];
@@ -288,6 +399,13 @@ const Paddock3D=(()=>{
         for(let j=-4;j<=4;j++)box(o,carbon,j*.135,.157,2.22,.024,.185,.21);
         for(let j=0;j<3;j++)box(o,carbon,0,.118+j*.053,-2.74+j*.121,1.91,.028,.245).rotation.x=-.12;
         box(o,trim,0,.714,2.275,1.171,.018,.036);
+        box(o,graphite,0,.895,2.048,.079,.062,.28).rotation.x=.14;
+        for(const d of [-1,1]){
+          box(o,steel,d*.401,.378,2.067,.602,.015,.04).rotation.z=d*.43;
+          box(o,graphite,d*.331,.488,2.088,.552,.026,.07).rotation.z=-d*.84;
+          box(o,carbon,d*.319,.435,2.135,.418,.026,.21).rotation.x=-.19;
+          box(o,trim,d*.53,.193,.862,.22,.022,1.08).rotation.y=-d*.33;
+        }
         for(const d of [-1,1]){
           painted(shell(o,paint,[[-.6,.18,.24,.46,d*.485],[-.23,.3,.16,.68,d*.53],[1.3,.16,.15,.38,d*.35]]));
           // Open wishbones, extractor strakes, and cut under the sidepods.
@@ -300,7 +418,7 @@ const Paddock3D=(()=>{
           for(let j=0;j<3;j++)box(o,carbon,d*(.63+j*.061),.18,-.642,.017,.19,.38).rotation.y=-d*.24;
           for(let j=0;j<2;j++)box(o,steel,d*.31,.33+j*.065,2.035,.446,.013,.134).rotation.x=-.25;
           box(o,trim,d*.604,.891,2.1,.048,.024,.46);
-          box(o,ledMesh,d*.60,.784,2.346,.032,.172,.03);
+          box(o,rivalLed,d*.60,.784,2.346,.032,.172,.03);
         }
       }
       for(const d of [-1,1]){
@@ -370,13 +488,18 @@ const Paddock3D=(()=>{
           if(detail){
             for(const side of [-1,1]){
               plane(wheel,sidewall,side*(w*.5+.029),0,0,.681,.681,0,side*PI/2);
+              mesh(wheel,discFace,rotor,side*(w*.5+.0175),0,0).rotation.y=side*PI/2;
+              for(let k=0;k<8;k++){
+                const a=k*PI/4;
+                mesh(wheel,fastener,steel,side*(w*.5+.034),.072*cos(a),.072*sin(a)).rotation.z=PI/2;
+              }
               const disc=mesh(wheel,new T.TorusGeometry(.183,.016,8,36),steel,side*(w*.5+.013),0,0);
               disc.rotation.y=PI/2;
               const rim=mesh(wheel,wheelRim,graphite,side*(w*.5+.014),0,0);rim.rotation.y=PI/2;
               cyl(wheel,black,side*(w*.5+.007),0,0,.225,.019,true);
               const ring=mesh(wheel,new T.TorusGeometry(.302,.004,6,40),white,side*(w*.5+.021),0,0);
               ring.rotation.y=PI/2;ring.name='compound';
-              for(let i=0;i<8;i++)box(wheel,graphite,side*(w*.5+.02),0,0,.009,.023,.421).rotation.x=i*PI/8;
+              for(let i=0;i<8;i++)box(wheel,graphite,side*(w*.5+.02),0,0,.008,.016,.421).rotation.x=i*PI/8;
               cyl(wheel,graphite,side*(w*.5+.026),0,0,.094,.014,true);
               cyl(wheel,chrome,side*(w*.5+.034),0,0,.056,.005,true);
               painted(cyl(wheel,trim,side*(w*.5+.034),0,0,.041,.016,true));
@@ -387,10 +510,31 @@ const Paddock3D=(()=>{
       }
       const tail=group(o,0,.79,2.073);
       const wing=box(tail,carbon,0,0,0,1.198,.214,.37);wing.rotation.x=-.16;
-      const topFlap=box(tail,graphite,0,.15,.057,1.22,.038,.363);topFlap.rotation.x=-.09;
+      const topFlap=detail?flap(tail,aeroSkin,0,.124,-.151,1.18,.368,.053):box(tail,graphite,0,.15,.057,1.22,.038,.363);
+      topFlap.rotation.x=-.09;
       box(o,black,0,.229,2.005,1.332,.184,.415);
       const led=box(o,detail?ledMesh:flat(0xef2420),0,.317,2.241,.106,.157,.046);
       if(detail){
+        // Rear actuator, beam wing and heat-stained titanium lip.
+        box(tail,graphite,0,.129,-.069,.066,.059,.289).rotation.x=.20;
+        rod(tail,chrome,[0,.08,-.18],[0,.195,.114],.009);
+        for(const d of [-1,1]){
+          rod(tail,carbon,[d*.044,.09,-.13],[d*.044,.176,.105],.008);
+          box(tail,chrome,d*.566,.111,.142,.018,.062,.032);
+          for(let k=0;k<3;k++)mesh(tail,fastener,chrome,d*.558,.035-k*.035,.195).rotation.x=PI/2;
+          const beam=flap(o,aeroSkin,d*.349,.422,2.067,.45,.194,.051);
+          removable(beam,'rear',d>0?.4:.52);
+          rod(o,chrome,[d*.11,.44,1.99],[d*.707,.328,1.815],.011);
+          rod(o,graphite,[d*.17,.52,1.89],[d*.696,.209,1.722],.019);
+          tube(o,graphite,[[d*.154,.345,2.194],[d*.31,.31,2.201],[d*.48,.278,2.262],[d*.585,.265,2.29]],.01);
+          for(let i=0;i<4;i++){
+            const rib=box(o,graphite,d*(.122+i*.135),.152,2.309,.008,.181,.076);
+            rib.rotation.x=.29;rib.rotation.y=d*.12;
+          }
+        }
+        mesh(o,new T.TorusGeometry(.065,.004,8,40),titanium,0,.508,2.212);
+        for(let i=0;i<12;i++)
+          mesh(o,fastener,steel,.073*cos(i*PI/6),.508+.073*sin(i*PI/6),2.204).rotation.x=PI/2;
         const lamp=add(led,new T.Sprite(brakeGlow),0,0,.82);
         lamp.scale.set(6,4,1);lamp.visible=!showroom;
         for(const d of [-1,1]){
@@ -422,6 +566,16 @@ const Paddock3D=(()=>{
         cyl(o,black,0,.508,2.193,.067,.017).rotation.x=PI/2;
       }
       const rings=[];o.traverse(x=>{if(x.name==='compound')rings.push(x)});
+      if(detail){
+        const moving=new Set([led,topFlap,...cockpitParts,...noseParts,...rings,...badges,...aero,
+          ...livery.map(([obj])=>obj),...wraps.map(([obj])=>obj),...damageParts.map(p=>p.obj)]);
+        for(const {wheel} of wheels)batchRigid(wheel,moving);
+        batchRigid(o,moving);batchRigid(tail,moving);
+        o.traverse(obj=>{
+          if(!obj.isMesh||obj.material.transparent)return;
+          obj.castShadow=true;obj.receiveShadow=true;
+        });
+      }
       let previous=-1;
       return {o,led,cockpitParts,turns,wheels,rings,tail,noseParts,damageParts,topFlap,team:i=>{
         if(previous===i)return;
@@ -440,13 +594,28 @@ const Paddock3D=(()=>{
     }
     const sun=add(scene,new T.DirectionalLight(0xffebce,2.5),-45,68,35);
     const ambient=add(scene,new T.HemisphereLight(0xd4e8ff,0xb8a290,1.86));
+    // Restrict the shadow frustum to the car and the next part of the track.
+    // The soft tyre footprints remain as contact occlusion on slower devices.
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=T.PCFSoftShadowMap;
+    scene.add(sun.target);
+    sun.castShadow=true;
+    const span=showroom?4.3:20;
+    const mobile=matchMedia('(pointer:coarse)').matches;
+    const shadowSize=showroom?1024:mobile?768:1536;
+    sun.shadow.mapSize.set(shadowSize,shadowSize);
+    Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.5,far:140});
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.bias=showroom?-.000015:-.00009;
+    sun.shadow.normalBias=showroom?.004:.022;
+    keep(sun.shadow);
     const car=createCar(0,true);
     const compound={S:flat(0xff2727),M:flat(0xffd020),H:white,W:flat(0x309cff)};
-    let width=0,height=0,aspect,low=false;
+    let width=0,height=0,aspect,low=false,reduced=mobile;
     function resize(){
       width=canvas.clientWidth;height=canvas.clientHeight;if(!width||!height)return;
       aspect=width/height;
-      renderer.setPixelRatio(min(max(showroom?1.65:1,devicePixelRatio||1),2,Math.sqrt((low?610000:showroom?2100000:1800000)/width/height)));
+      renderer.setPixelRatio(min(max(showroom?1.65:1,devicePixelRatio||1),2,Math.sqrt((low?610000:showroom?2100000:reduced?1030000:1800000)/width/height)));
       renderer.setSize(width,height,false);
       camera.aspect=aspect;camera.fov=showroom?28:aspect<1?79:55;camera.updateProjectionMatrix();
     }
@@ -455,6 +624,7 @@ const Paddock3D=(()=>{
     }
     if(showroom){
       renderer.setClearColor(0,0);
+      renderer.shadowMap.autoUpdate=false;
       // A soft-edged apron anchors the tyres without hiding the circuit photo.
       const grit=noise('#282931',.049,26000);grit.repeat.set(10,10);
       const fade=texture(256,256,(c,w,h)=>{
@@ -463,7 +633,35 @@ const Paddock3D=(()=>{
         c.fillStyle=grad;c.fillRect(0,0,w,h);
       });
       const apron=mat(0x909097,{transparent:true,depthWrite:false,alphaMap:fade,map:grit,roughness:.63,metalness:.1});
-      plane(scene,apron,0,0,0,14,14,-PI/2).renderOrder=-2;
+      const floor=plane(scene,apron,0,0,0,14,14,-PI/2);
+      floor.receiveShadow=true;floor.renderOrder=-2;
+      // Only rerender the pit mirror when the garage itself redraws.
+      const mirror=new T.PerspectiveCamera(),pixel=new T.Vector2();
+      const pit=keep(new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace}));
+      apron.onBeforeCompile=shader=>{
+        shader.uniforms.pit={value:pit.texture};
+        shader.uniforms.pixel={value:pixel};
+        shader.fragmentShader='uniform sampler2D pit;uniform vec2 pixel;\n'+shader.fragmentShader
+          .replace('#include <opaque_fragment>',`
+            vec2 coords=gl_FragCoord.xy*pixel;
+            coords.y=1.-coords.y;
+            vec2 blur=vec2(1.7,4.2)*pixel;
+            vec4 reflection=texture2D(pit,coords)*.32;
+            reflection+=.17*(texture2D(pit,coords+blur)+texture2D(pit,coords-blur)
+                        +texture2D(pit,coords+vec2(blur.x,-blur.y))+texture2D(pit,coords-vec2(blur.x,-blur.y)));
+            outgoingLight=mix(outgoingLight,reflection.rgb,.42*reflection.a*diffuseColor.a);
+            #include <opaque_fragment>`);
+      };
+      function drawPit(){
+        pit.setSize(Math.ceil(canvas.width*.5),Math.ceil(canvas.height*.5));
+        pixel.set(1/canvas.width,1/canvas.height);
+        mirror.copy(camera);mirror.position.y*=-1;mirror.lookAt(0,-.8,-.31);
+        floor.visible=false;
+        renderer.shadowMap.needsUpdate=true;
+        renderer.setRenderTarget(pit);renderer.render(scene,mirror);
+        renderer.setRenderTarget(null);
+        floor.visible=true;
+      }
       const softbox=add(scene,new T.PointLight(0xc0eaff,32,12),2,3.2,-2.6);
       add(scene,new T.PointLight(0xffe6d3,24,7),-2.6,2.7,1.8);
       sun.intensity=1.42;ambient.intensity=.82;
@@ -473,7 +671,7 @@ const Paddock3D=(()=>{
         car.team(i);car.rings.forEach(r=>r.material=compound.H);softbox.color.set(Racing.teams[i][1]);
         car.turns.forEach(o=>o.rotation.y=-.12);
         camera.position.set(-6.41,1.93,-4.9).multiplyScalar(max(1,1.76/aspect));
-        camera.lookAt(0,.80,-.31);renderer.render(scene,camera);
+        camera.lookAt(0,.80,-.31);drawPit();renderer.render(scene,camera);
       }};
     }
     const {at,count,step,sample}=track,desert=[0,7,8,9].includes(index);
@@ -492,21 +690,25 @@ const Paddock3D=(()=>{
     },true);
     cloudMap.colorSpace=T.NoColorSpace;
     const sky=mesh(scene,new T.SphereGeometry(1300,42,18),keep(new T.ShaderMaterial({
-      side:T.BackSide,depthWrite:false,uniforms:{direction:{value:vec(0,0,1)},wet:{value:0},clouds:{value:cloudMap}},
+      side:T.BackSide,depthWrite:false,uniforms:{useLinearSky:{value:false},direction:{value:vec(0,0,1)},wet:{value:0},clouds:{value:cloudMap}},
       vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`varying vec3 v;uniform vec3 direction;uniform float wet;uniform sampler2D clouds;
+      fragmentShader:`varying vec3 v;uniform bool useLinearSky;uniform vec3 direction;uniform float wet;uniform sampler2D clouds;
       void main(){
         vec3 d=normalize(v);
         float h=clamp(d.y,0.,1.);
-        vec2 st=d.xz/(h+.1)*.056;
+        vec2 st=d.xz/(h+.12)*.043;
+        st+=.014*texture2D(clouds,st*.63).rg;
         float mist=texture2D(clouds,st).r*.52+texture2D(clouds,2.1*st).r*.25+
                    texture2D(clouds,4.3*st).r*.14+texture2D(clouds,9.1*st).r*.09;
-        float veil=smoothstep(.42,.78,mist)*smoothstep(.0,.11,h);
+        float veil=smoothstep(.39,.8,mist)*smoothstep(.0,.14,h);
+        float mantle=texture2D(clouds,st*.35).r;
+        veil*=smoothstep(.12,.76,mantle);
         float sun=max(0.,dot(d,direction));
-        vec3 sky=mix(vec3(.99,.88,.77),vec3(.11,.38,.72),1.-exp(-h*4.4));
-        sky=mix(sky,vec3(.97,.98,1.),veil*.72);
+        vec3 sky=mix(vec3(1.,.89,.77),vec3(.055,.31,.61),1.-exp(-h*4.4));
+        sky=mix(sky,mix(vec3(.74,.8,.88),vec3(1.,.99,.96),mist),veil*.83);
+        sky+=vec3(.06,.046,.023)*pow(sun,6.)*(1.-veil);
         sky+=vec3(1.,.85,.56)*(.55*pow(sun,18.)+.83*pow(sun,256.)+1.-smoothstep(.019,.024,distance(d,direction)));
-        sky=mix(sky,mix(vec3(.70,.77,.84),vec3(.20,.26,.38),sqrt(h))-mist*.105,wet);
+        sky=mix(sky,mix(vec3(.78,.82,.86),vec3(.16,.22,.33),sqrt(h))-mist*.17-.08*mantle,wet);
         ${night?`
           float warm=.23+.77*pow(max(0.,dot(d.xz,normalize(direction.xz))),4.);
           sky=mix(vec3(.37,.445,.64),vec3(.023,.063,.17),1.-exp(-h*7.));
@@ -520,6 +722,7 @@ const Paddock3D=(()=>{
         `:''}
         ${desert?'':`sky=mix(vec3(.63,.74,.72)-.22*wet,sky,smoothstep(-.016,.063,d.y));`}
         gl_FragColor=vec4(sky,1.);
+        if(useLinearSky)gl_FragColor.rgb=pow(max(sky,vec3(0.)),vec3(2.2));
       }`
     })),0,0,0);
     function noise(base,spread,grain){
@@ -595,7 +798,8 @@ const Paddock3D=(()=>{
           `:`
             outgoingLight+=vec3(.44,.62,.81)*shine*(.07+.42*grazing);
           `}
-          #include <opaque_fragment>`);
+          #include <opaque_fragment>
+          gl_FragColor.a=1.-clamp((.16*puddle+.84*moisture)*(.56+.44*grazing+aggregate*4.),0.,.9);`);
     };
     // A soft pool of cool light follows the car under the floodlights.
     const overhead=night?add(scene,new T.PointLight(0xd8eaff,0,24),0,0,0):null;
@@ -625,7 +829,8 @@ const Paddock3D=(()=>{
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
       if(groove.length)geo.setAttribute('groove',new T.Float32BufferAttribute(groove,1));
       geo.setIndex(ids);geo.computeVertexNormals();m.side=T.DoubleSide;
-      mesh(scene,geo,m,0,0,0);
+      const strip=mesh(scene,geo,m,0,0,0);
+      strip.receiveShadow=m.isMeshStandardMaterial===true;
     };
     stripe(-6.8,6.8,0,asphalt);
     if(night){
@@ -809,7 +1014,7 @@ const Paddock3D=(()=>{
       const canopy=new T.BufferGeometry();
       canopy.setAttribute('position',new T.Float32BufferAttribute(canopies,3));
       canopy.setIndex(seams);canopy.computeVertexNormals();
-      mesh(scene,canopy,mat(0xfff9ea,{side:T.DoubleSide,roughness:.93,metalness:0}),0,0,0);
+      mesh(scene,canopy,mat(0xfff9ea,{side:T.DoubleSide,roughness:.93,metalness:0}),0,0,0).castShadow=true;
       const fabric=mat(0xe4e8f0),lit=flat(0xffebcc);
       for(let s=-170;s<=220;s+=18){
         block(lit,s,-12.1,10.87,.14,.12,17.95);
@@ -880,8 +1085,8 @@ const Paddock3D=(()=>{
     // Floodlights share one vertex buffer and one additive sprite texture.
     if(night){
       const glow=texture(128,128,c=>{
-        const grad=c.createRadialGradient(64,64,0,64,64,64);
-        for(const [r,a] of [[0,1],[.05,.95],[.10,.46],[.26,.16],[.52,.052],[1,0]])grad.addColorStop(r,'rgba(200,225,255,'+a+')');
+        const grad=c.createRadialGradient(64,64,0,64,64,60);
+        for(const [r,a] of [[0,1],[.05,.95],[.10,.46],[.26,.094],[.52,.018],[1,0]])grad.addColorStop(r,'rgba(200,225,255,'+a+')');
         c.fillStyle=grad;c.fillRect(0,0,128,128);
         const flare=c.createLinearGradient(0,0,128,0);
         flare.addColorStop(0,'#91bbff00');flare.addColorStop(.5,'#e1f3ffd9');flare.addColorStop(1,'#91bbff00');
@@ -889,7 +1094,7 @@ const Paddock3D=(()=>{
       });
       const spots=keep(new T.BufferGeometry());
       spots.setAttribute('position',new T.Float32BufferAttribute(glowSpots,3));
-      const lights=add(scene,new T.Points(spots,keep(new T.PointsMaterial({map:glow,size:23,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))));
+      const lights=add(scene,new T.Points(spots,keep(new T.PointsMaterial({map:glow,size:22,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))));
       lights.renderOrder=3;
       sun.color.set(0xffe6d5);ambient.color.set(0xc1dbff);ambient.groundColor.set(0x696b82);ambient.intensity=1.10;
       add(scene,new T.DirectionalLight(0xc2dcff,1.16),-15,32,14);
@@ -934,6 +1139,8 @@ const Paddock3D=(()=>{
     }
     for(const [m,matrices] of batches){
       const set=add(scene,new T.InstancedMesh(cube,m,matrices.length));keep(set);
+      set.castShadow=[concrete,white,carbon,steel,edge].includes(m);
+      set.receiveShadow=!!m.isMeshStandardMaterial;
       matrices.forEach(([,matrix],i)=>set.setMatrixAt(i,matrix));
     }
     // Crossed foliage cards, batched by species. Keep every trunk clear of nearby switchbacks.
@@ -1003,7 +1210,7 @@ const Paddock3D=(()=>{
             trees.setMatrixAt(k,dummy.matrix);trees.setColorAt(k++,tint);
           }
         }
-        trees.count=k;
+        trees.count=k;trees.castShadow=true;
       }
       shadows.count=shadowCount;
     }
@@ -1030,6 +1237,7 @@ const Paddock3D=(()=>{
         }
       });
       const stand=keep(add(scene,new T.InstancedMesh(keep(new T.PlaneGeometry()),flat(0xffffff,{map:palm,alphaTest:.39,side:T.DoubleSide}),240)));
+      stand.castShadow=true;
       const tree=new T.Object3D();let n=0;
       for(const [s,d] of [[298,1],[440,-1],[920,1],[1124,-1],[1282,-1],[2302,-1],[2930,1],[3054,-1],[3815,1],[4210,-1],[4572,1],[5060,-1]]){
         for(let j=0;j<8;j++){
@@ -1049,12 +1257,13 @@ const Paddock3D=(()=>{
     const hills=[];
     for(const layer of [0,1]){
       const v=[],uv=[],faces=[];
-      for(let j=0;j<=384;j++){
-        const a=j*TAU/384,r=960-layer*110;
-        const height=(.72+.21*sin(a*7)+.19*cos(a*13+index)+.14*sin(a*27+layer*7)+.04*sin(101*a))*
+      const ridgeSteps=1024;
+      for(let j=0;j<=ridgeSteps;j++){
+        const a=j*TAU/ridgeSteps,r=960-layer*110;
+        const height=(.72+.21*sin(a*7)+.19*cos(a*13+index)+.14*sin(a*27+layer*7)+.04*sin(101*a)+.019*sin(189*a+layer)+.017*cos(411*a))*
           (index===6?145:index===2?94:night?41:55)*(1-.24*layer);
         for(const y of [-160,height]){
-          v.push(r*sin(a),y,-r*cos(a));uv.push(j/384,y/150);
+          v.push(r*sin(a),y,-r*cos(a));uv.push(j/ridgeSteps,y/150);
         }
         if(j){const k=j*2;faces.push(k-2,k-1,k,k,k-1,k+1)}
       }
@@ -1078,6 +1287,15 @@ const Paddock3D=(()=>{
             }
             c.lineTo(w,h);c.fill();
           }
+        }
+        // Break up the silhouette with ridges in the haze, lit on just one edge.
+        let seed=144+layer;
+        const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+        for(let i=0;i<1450;i++){
+          const x=w*rand(),y=h*rand(),run=3+rand()*19;
+          c.strokeStyle=i%4?'#15273b0a':'#fee2b419';c.lineWidth=.25+rand()*1.6;
+          c.beginPath();c.moveTo(x,y);c.lineTo(x+run*.32,y+run*.33);
+          c.lineTo(x+run,y+run*.68);c.stroke();
         }
         if(night)for(let i=0;i<490;i++){
           c.fillStyle=i%4?'#ffcd88':'#fff4ca';
@@ -1148,17 +1366,29 @@ const Paddock3D=(()=>{
     })});
     const disc=keep(new T.CircleGeometry(.349,36));
     const opponents=[];
+    // At distance the wheels occupy only a few pixels. Preserve the silhouette
+    // and team colours without drawing every suspension rod in the whole field.
+    const distantTyre=keep(new T.CylinderGeometry(.36,.36,1,12));
     function opponent(id){
       const car=createCar(id,false);car.team(id);
       // Batch each distant rival into a single draw without changing the local car geometry.
       car.o.updateMatrixWorld(true);
-      const positions=[],normals=[],colors=[];
+      const positions=[],normals=[],colors=[],indices=[],distant=[];
+      const tyreMatrix=new T.Matrix4(),tyreScale=new T.Matrix4();
       car.o.traverse(obj=>{
         if(!obj.geometry||obj.material===shadow)return;
         const geo=obj.geometry,p=geo.attributes.position,n=geo.attributes.normal;
         const normal=new T.Matrix3().getNormalMatrix(obj.matrixWorld),v=vec();
-        for(let j=0;j<(geo.index?.count||p.count);j++){
-          const i=geo.index?geo.index.getX(j):j;
+        const wheel=rivalTyres.indexOf(geo);
+        const offset=positions.length/3;
+        const from=indices.length;
+        if(geo.index)for(const i of geo.index.array)indices.push(offset+i);
+        else for(let i=0;i<p.count;i++)indices.push(offset+i);
+        if(wheel<0&&geo!==cylinder&&geo.type!=='SphereGeometry'&&
+           (geo!==cube||max(obj.scale.x,obj.scale.y,obj.scale.z)>.21)){
+          for(let i=from;i<indices.length;i++)distant.push(indices[i]);
+        }
+        for(let i=0;i<p.count;i++){
           v.fromBufferAttribute(p,i).applyMatrix4(obj.matrixWorld);positions.push(v.x,v.y,v.z);
           v.fromBufferAttribute(n,i).applyMatrix3(normal).normalize();normals.push(v.x,v.y,v.z);
           // Bake contact shading into the single-draw opponent model.
@@ -1166,13 +1396,28 @@ const Paddock3D=(()=>{
           const shade=.48+.52*Track.clamp(h*1.65,0,1);
           colors.push(c.r*shade,c.g*shade,c.b*shade);
         }
+        if(wheel>=0){
+          const start=positions.length/3,attr=distantTyre.attributes;
+          tyreMatrix.multiplyMatrices(obj.matrixWorld,tyreScale.makeScale(1,wheel?.392:.313,1));
+          for(const i of distantTyre.index.array)distant.push(start+i);
+          for(let i=0;i<attr.position.count;i++){
+            v.fromBufferAttribute(attr.position,i).applyMatrix4(tyreMatrix);
+            positions.push(v.x,v.y,v.z);
+            v.fromBufferAttribute(attr.normal,i).applyMatrix3(normal).normalize();
+            normals.push(v.x,v.y,v.z);colors.push(.006,.007,.009);
+          }
+        }
       });
       scene.remove(car.o);
-      const geo=new T.BufferGeometry();
-      for(const [name,data] of [['position',positions],['normal',normals],['color',colors]])geo.setAttribute(name,new T.Float32BufferAttribute(data,3));
-      return geo;
+      const near=keep(new T.BufferGeometry()),far=keep(new T.BufferGeometry());
+      near.setIndex(indices);far.setIndex(distant);
+      for(const [name,data] of [['position',positions],['normal',normals],['color',colors]]){
+        const attribute=new T.Float32BufferAttribute(data,3);
+        near.setAttribute(name,attribute);far.setAttribute(name,attribute);
+      }
+      return {near,far};
     }
-    const rivalMat=mat(0xffffff,{vertexColors:true,metalness:.28,roughness:.36,envMapIntensity:.91}),models=[];
+    const rivalMat=mat(0xffffff,{vertexColors:true,metalness:.34,roughness:.29,envMapIntensity:1.04}),models=[];
     // Beads on the lens. Project in screen space, leaving the vanishing
     // point clear. One batch, and no texture copies from the framebuffer.
     const beads=keep(new T.BufferGeometry()),seeds=[];
@@ -1252,7 +1497,7 @@ const Paddock3D=(()=>{
         drops[f+5]=drops[f+2]-travelDir.z*streak;
       }
       rainGeo.setDrawRange(0,n*2);
-      rain.material.opacity=g.water*.31;rainGeo.attributes.position.needsUpdate=true;
+      rain.material.opacity=g.water*(reduced?.31:.17);rainGeo.attributes.position.needsUpdate=true;
     }
     const damp=new T.Color(night?0x515e72:0x9ca8b6),clear=new T.Color(desert?0xffe6cc:0x9cbbb8);
     function weather(g){
@@ -1265,7 +1510,7 @@ const Paddock3D=(()=>{
       if(night){
         const pool=.5+.5*cos(g.s/(step*lampSteps)*TAU);
         sun.intensity=(1.04+pool*1.54)*(1-.37*g.water);
-        sun.position.set(sin(g.s*.021)*26,46,cos(g.s*.026)*24);
+        sun.position.set(sin(g.s/track.length*TAU*18)*26,46,cos(g.s/track.length*TAU*22)*24);
         const pitch=step*lampSteps,nearest=Math.round(g.s/pitch)*pitch;
         place(overhead,nearest,Track.clamp(g.x*1.5,-8,8),10.5);
         overhead.intensity=low?0:pool*(132+85*g.water);
@@ -1280,7 +1525,7 @@ const Paddock3D=(()=>{
       concrete.color.setScalar(1-.28*g.water);
       kerb.roughness=mark.roughness=.61-.37*g.water;
       asphalt.roughness=.87-.41*g.water;
-      slick.map=g.rubber==='W'?treadWet:tread;
+      slick.bumpMap=slick.map=g.rubber==='W'?treadWet:tread;
       slick.roughness=.56-.29*g.water;
       slick.envMapIntensity=.24+.29*g.water;
       rainfall(g);
@@ -1300,7 +1545,7 @@ const Paddock3D=(()=>{
     function plumes(g,cockpit){
       wake.visible=g.water>.18;
       if(!wake.visible)return;
-      wake.material.opacity=g.water*(low?.37:.27);let n=0;
+      wake.material.opacity=g.water*(low?.32:reduced?.23:.135);let n=0;
       const density=low?32:perCar;
       function emit(a,o,id){
         if(!o.visible||a.v<7||o.position.distanceToSquared(camera.position)>82**2)return;
@@ -1316,7 +1561,7 @@ const Paddock3D=(()=>{
       }
       if(!cockpit)emit(g,car.o,22);
       for(const a of g.field)emit(a,opponents[a.id],a.id);
-      wakes.setDrawRange(0,n);wakes.attributes.position.needsUpdate=true;
+      wakes.setDrawRange(0,n/3);wakes.attributes.position.needsUpdate=true;
     }
     // Fractured parts tumble to rest. Two batches cover all carbon chips and tyre prints.
     const shard=keep(new T.DodecahedronGeometry(.55));
@@ -1352,12 +1597,122 @@ const Paddock3D=(()=>{
       tracks.count=n;
       if(n)tracks.instanceMatrix.needsUpdate=true;
     }
-    let frames=0,stamp=0;
+    // The asphalt writes its water mask into otherwise unused opaque alpha.
+    // Reconstruct road points from the same frame's depth, then trace reflected
+    // rays in screen space. A miss leaves the existing environment lighting intact.
+    function wetPass(){
+      const target=keep(new T.WebGLRenderTarget(canvas.width,canvas.height,{
+        colorSpace:T.SRGBColorSpace,samples:min(4,renderer.capabilities.maxSamples),
+        depthTexture:new T.DepthTexture(canvas.width,canvas.height,T.UnsignedIntType)
+      }));
+      const image=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
+      const up=vec(),pixel=new T.Vector2();
+      const material=keep(new T.ShaderMaterial({
+        depthTest:false,depthWrite:false,
+        uniforms:{
+          frame:{value:target.texture},depth:{value:target.depthTexture},
+          proj:{value:camera.projectionMatrix},pixel:{value:pixel},up:{value:up}
+        },
+        vertexShader:`varying vec2 coord;
+          void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+        fragmentShader:`varying vec2 coord;
+          uniform sampler2D frame, depth;
+          uniform mat4 proj;
+          uniform vec3 up;
+          uniform vec2 pixel;
+          float distanceAt(vec2 xy){
+            return proj[3].z/(texture2D(depth,xy).r*2.-1.+proj[2].z);
+          }
+          vec3 reflectRoad(vec4 base){
+            if(base.a>.98)return base.rgb;
+            float z=distanceAt(coord);
+            if(z>68.)return base.rgb;
+            vec2 scale=vec2(proj[0].x,proj[1].y);
+            vec3 p=vec3((coord*2.-1.)/scale,-1.)*z;
+            vec3 incident=normalize(p);
+            vec3 ray=reflect(incident,up);
+            float strength=(1.-base.a)*(1.-smoothstep(28.,68.,z));
+            float start=.06;
+            for(int i=1;i<=21;i++){
+              float t=.075*float(i*i)+.1;
+              vec3 q=p+ray*t;
+              vec2 uv=.5-.5*q.xy*scale/q.z;
+              if(any(greaterThan(abs(uv-.5),vec2(.499))))break;
+              float gap=-q.z-distanceAt(uv);
+              if(gap>0.){
+                float end=t;
+                for(int j=0;j<4;j++){
+                  float mid=.5*(start+end);
+                  vec3 m=p+ray*mid;
+                  vec2 xy=.5-.5*m.xy*scale/m.z;
+                  if(-m.z>distanceAt(xy))end=mid;
+                  else start=mid;
+                }
+                q=p+ray*end;
+                uv=.5-.5*q.xy*scale/q.z;
+                gap=-q.z-distanceAt(uv);
+                if(gap>.28+.065*end)break;
+                float edge=1.-smoothstep(.41,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+                vec4 hit=texture2D(frame,uv);
+                vec2 blur=pixel*vec2(.88,1.3)*min(4.,1.+.26*end);
+                vec3 light=hit.rgb*.32+.17*(texture2D(frame,uv+blur).rgb+texture2D(frame,uv-blur).rgb
+                  +texture2D(frame,uv+vec2(blur.x,-blur.y)).rgb+texture2D(frame,uv-vec2(blur.x,-blur.y)).rgb);
+                float fade=edge*(1.-smoothstep(9.,33.,end))*smoothstep(.86,1.,hit.a);
+                return mix(base.rgb,light,strength*fade*.76);
+              }
+              start=t;
+            }
+            return base.rgb;
+          }
+          void main(){
+            gl_FragColor=vec4(reflectRoad(texture2D(frame,coord)),1.);
+            #include <colorspace_fragment>
+          }`
+      }));
+      mesh(image,new T.PlaneGeometry(2,2),material,0,0,0).frustumCulled=false;
+      function renderWet(ahead){
+        target.setSize(canvas.width,canvas.height);
+        pixel.set(1/canvas.width,1/canvas.height);
+        renderer.setRenderTarget(target);renderer.render(scene,camera);
+        up.set(-ahead.x*ahead.y,1,-ahead.z*ahead.y).transformDirection(camera.matrixWorldInverse);
+        renderer.setRenderTarget(null);renderer.render(image,eye);
+      }
+      // A permanent quality downgrade no longer needs the multisampled buffers.
+      renderWet.dispose=()=>{
+        for(const resource of [target,material,image.children[0].geometry]){
+          resources.delete(resource);resource.dispose();
+        }
+      };
+      return renderWet;
+    }
+    let renderWet;
+    // Ignore pauses, initial compilation and tab switches. Only downgrade after
+    // repeated slow frames, including a slowdown after a mid-race weather change.
+    let lastFrame=0,frames=0,slowFrames=0,slowWindows=0;
+    function frameBudget(){
+      const now=performance.now(),dt=now-lastFrame;
+      lastFrame=now;
+      if(low||dt<=0||document.hidden||dt>1000)return;
+      if(dt>21)slowFrames++;
+      if(++frames<45)return;
+      slowWindows=slowFrames>15?slowWindows+1:0;
+      frames=slowFrames=0;
+      if(slowWindows<2)return;
+      slowWindows=0;
+      if(reduced){
+        low=true;
+        sun.castShadow=false;
+        renderer.shadowMap.enabled=false;
+      }else{
+        reduced=true;
+        renderWet?.dispose();renderWet=null;
+      }
+      resize();
+    }
     function draw(g){
-      if(!width&&!height)resize();
+      if(!width||!height)resize();
       if(!width||!height)return;
-      if(++frames===1)stamp=performance.now();
-      if(frames===36&&!low&&performance.now()-stamp>1480){low=true;resize()}
+      frameBudget();
       const angle=Math.atan2(sample(g.s).dx,sample(g.s).dz);
       const gradient=track.slope(g.s);
       const cockpit=g.view==='cockpit';
@@ -1411,15 +1766,18 @@ const Paddock3D=(()=>{
         ridge.material.opacity=(i?.87:.5)*(1-.76*g.water);
       }
       guide(g);weather(g);contactEffects(g);
+      sun.target.position.copy(car.o.position).addScaledVector(ahead,10);
+      sun.position.add(sun.target.position);
       for(const a of g.field){
         if(!opponents[a.id]){
           const geo=models[a.teamIndex]??=opponent(a.teamIndex);
-          opponents[a.id]=mesh(scene,geo,rivalMat,0,0,0);
-          const rearLight=add(opponents[a.id],new T.Sprite(brakeGlow),0,.317,2.32);
+          opponents[a.id]=mesh(scene,geo.near,rivalMat,0,0,0);
+          opponents[a.id].castShadow=opponents[a.id].receiveShadow=true;
+          const rearLight=add(opponents[a.id],new T.Sprite(rivalGlow),0,.317,2.32);
           rearLight.scale.set(.55,.45,1);
           opponents[a.id].userData.light=rearLight;
           opponents[a.id].userData.trail=taillightTrail(opponents[a.id]);
-          plane(opponents[a.id],radials[a.teamIndex],0,.807,2.294,1.01,.22);
+          opponents[a.id].userData.badge=plane(opponents[a.id],radials[a.teamIndex],0,.807,2.294,1.01,.22);
           plane(opponents[a.id],shadow,0,-.015,0,3.8,8.3,-PI/2);
           const faces=opponents[a.id].userData.faces=group(opponents[a.id]);
           for(const d of [-1,1])for(const z of [-1.69,1.68]){
@@ -1429,9 +1787,14 @@ const Paddock3D=(()=>{
         }
         const obj=opponents[a.id];
         const diff=((a.s-g.s)%track.length+track.length*1.5)%track.length-track.length*.5;
-        obj.visible=diff>cam-2&&diff<255&&a.s<g.laps*track.length;
+        obj.visible=diff>cam-2&&diff<(low?130:255)&&a.s<g.laps*track.length;
         if(obj.visible){
-          obj.userData.light.visible=g.water>.2&&((g.elapsed+.12*a.id)%.44<.23);
+          const model=models[a.teamIndex];
+          const near=diff<(reduced?37:58)+(obj.geometry===model.near?4:0);
+          obj.geometry=near?model.near:model.far;
+          obj.userData.badge.visible=near;
+          obj.castShadow=diff<34;
+          obj.userData.light.visible=diff<110&&g.water>.2&&((g.elapsed+.12*a.id)%.44<.23);
           obj.userData.trail.visible=obj.userData.light.visible&&diff<70;
           const faces=obj.userData.faces;
           faces.visible=diff<24;
@@ -1441,7 +1804,12 @@ const Paddock3D=(()=>{
         }
       }
       plumes(g,cockpit);
-      renderer.render(scene,camera);
+      const reflections=!reduced&&g.water>.12;
+      sky.material.uniforms.useLinearSky.value=reflections;
+      if(reflections){
+        renderWet??=wetPass();
+        renderWet(ahead);
+      }else renderer.render(scene,camera);
     }
     return {resize,draw,dispose};
   }

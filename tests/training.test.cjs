@@ -62,6 +62,28 @@ test('traction, brake lock and independent wheel rotation',()=>{
  assert.ok(!abs.lock&&lock.lock&&lock.frontSpin<lock.rearSpin);
  assert.ok(lock.s>abs.s&&abs.frontSpin<abs.rearSpin&&abs.frontSpin>abs.rearSpin*.75);
 });
+test('ABS lets the fronts lock briefly under hard braking and releases them again',()=>{
+  const track=build(circuits[0]),brake=new Set(['brake']),coast=new Set();
+  const run=extra=>{
+    const g=car({v:30,...extra});
+    let locked=false,recovered=false;
+    for(let i=0;i<36;i++){
+      const spin=g.frontSpin;
+      handling.move(g,track,brake,1/60);
+      if(g.lock){assert.equal(g.frontSpin,spin);locked=true}
+      else if(locked&&g.frontSpin>spin)recovered=true;
+    }
+    assert.ok(locked&&recovered&&g.skids.length>0);
+    handling.move(g,track,coast,1/60);
+    assert.ok(!g.lock&&g.absCycle===0);
+    return g.lockTime;
+  };
+  const dry=run({}),wet=run({water:1});
+  assert.ok(dry>0&&dry<.2&&wet>dry);
+  const tap=car({v:30});
+  for(let i=0;i<3;i++)handling.move(tap,track,brake,1/60);
+  assert.equal(tap.lockTime,0);
+});
 test('the 22-car AI grid races the player and advances across a whole lap',()=>{
  const g=car({field:handling.grid(22),x:-2.45,steeringAid:true}),t=build(circuits[0]);
  assert.equal(g.field.filter(a=>a.s>0).length,11);

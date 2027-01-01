@@ -218,10 +218,16 @@ const Handling=(()=>{
     const revTarget=g.missed>0?14700:14700*rev+6000*g.slip;
     g.rpm=approach(g.rpm,clamp(revTarget,3800+g.throttle*1300,15000),dt*16);
     const limit=min(front/bias,rear/(1-bias),(17+.0044*v2)*compound*(1-.18*g.water-.20*g.wear));
-    g.absActive=g.abs&&speed>3&&braking>limit*1.015;
-    g.lock=!g.abs&&speed>3&&braking>limit*1.03;
-    // Allow partial front wheel slip under heavy braking before releasing pressure.
-    const absSlip=g.absActive?clamp((braking/limit-1)*.13,0,.13):0;
+    // Excess brake demand can briefly stall the fronts before ABS releases
+    // pressure. Restart the cycle on a new brake application, not on camera frames.
+    const overload=braking/limit-1;
+    g.absActive=g.abs&&speed>3&&overload>.015;
+    const hard=g.absActive&&brake&&g.pressure>.68&&overload>.36;
+    const pulse=hard?(g.absCycle||0):0;
+    const lockTicks=clamp(Math.round(3+2*(overload-1.5)),3,6);
+    g.absCycle=hard?(pulse+dt*tickRate)%20:0;
+    g.lock=g.abs?hard&&pulse<lockTicks:speed>3&&overload>.03;
+    const absSlip=g.absActive&&!g.lock?clamp(overload*.09,0,.09):0;
     const slowing=min(braking,limit)*(g.lock?.64:g.absActive?.93-absSlip*.2+.026*sin(g.elapsed*80):1);
     const force=min(demand,traction)*(g.tcActive?.89:1-.29*g.slip);
     const drag=.52+.00113*v2+(grass?speed*.125+.0033*v2:0)+.036*speed*(g.damage.left+g.damage.right);

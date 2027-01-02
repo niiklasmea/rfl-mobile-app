@@ -50,7 +50,12 @@
   }
   $('lineup').innerHTML=Racing.teams.map(([team,color,,...drivers],i)=>
     '<article style="--team:'+color+'"><header><i></i><h2>'+team+'</h2><small>'+Racing.pad(i+1)+'</small></header>'+
-    drivers.map(([name,x,y,size])=>'<div class="seat"><div class="headshot" aria-hidden="true" data-portrait="'+x+'"><span class="portrait-window"><img src="./assets/grid-2027.png" loading="lazy" decoding="async" alt="" style="width:'+400000/size+'%;left:'+(50-x*100/size)+'%;top:'+(-y*100/size)+'%"></span></div><strong>'+name+'</strong></div>').join('')+'</article>').join('');
+    drivers.map(([name,x,y,size])=>{
+      const photo=x==='alonso'
+        ? '<img src="./assets/fernando-alonso.png" loading="lazy" decoding="async" alt="">'
+        : '<img src="./assets/grid-2027.png" loading="lazy" decoding="async" alt="" style="width:'+400000/size+'%;left:'+(50-x*100/size)+'%;top:'+(-y*100/size)+'%">';
+      return '<div class="seat"><div class="headshot" aria-hidden="true" data-portrait="'+x+'"><span class="portrait-window">'+photo+'</span></div><strong>'+name+'</strong></div>';
+    }).join('')+'</article>').join('');
   $('routeStrip').innerHTML=races.map((r,i)=>'<button data-round="'+i+'">'+flags[r[1]]+'</button>').join('');
   $('routeStrip').onclick=e=>{
     const b=e.target.closest('button');

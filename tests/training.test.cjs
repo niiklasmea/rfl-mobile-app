@@ -36,13 +36,19 @@ test('all ten circuits form closed tracks and have finite speed targets',()=>{
 test('grid has 22 seats and same teams as practice selection',()=>{
   assert.equal(teams.length,11);
   const names=teams.flatMap(t=>t.slice(3).map(d=>d[0]));
-  assert.equal(new Set(names).size,22);
+  assert.equal(names.length,22);
+  assert.equal(new Set(names.filter(n=>n!=='TBC')).size,20);
   const seats=team=>teams.find(t=>t[0]===team).slice(3).map(([name,x])=>[name,x]);
   assert.deepEqual(seats('Ferrari'),[['Benny Apfelmus',2480],['Marco Reimi',3082]]);
   assert.deepEqual(seats('Red Bull Racing'),[['Nox Fischer',717],['Beno Witch',1318]]);
   assert.deepEqual(seats('Audi'),[['Linus Ninja',2823],['Marc Schnell',3421]]);
-  assert.deepEqual(seats('Cadillac'),[['Jamie Funk',1718],['Kai Mohr',2320]]);
-  assert.equal(names.filter(n=>n==='TBC').length,1);
+  assert.deepEqual(seats('Cadillac'),[['TBC',1068],['TBC',1068]]);
+  assert.deepEqual(seats('Aston Martin'),[['TJ Rossi',471],['Andreas Blake','alonso']]);
+  assert.ok(fs.existsSync(require.resolve('../assets/fernando-alonso.png')));
+  assert.equal(seats('Haas')[1][0],'Leon Tringler');
+  assert.equal(seats('Alpine')[1][0],'GumbusGoat');
+  assert.equal(seats('Racing Bulls')[0][0],'Frozennight');
+  assert.equal(names.filter(n=>n==='TBC').length,2);
 });
 
 
@@ -79,7 +85,7 @@ test('ABS lets the fronts lock briefly under hard braking and releases them agai
     return g.lockTime;
   };
   const dry=run({}),wet=run({water:1});
-  assert.ok(dry>0&&dry<.2&&wet>dry);
+  assert.ok(dry>0&&dry<=.05&&wet>dry&&wet<.09);
   const tap=car({v:30});
   for(let i=0;i<3;i++)handling.move(tap,track,brake,1/60);
   assert.equal(tap.lockTime,0);
@@ -265,7 +271,7 @@ test('power oversteer leaves paired prints, lift and opposite lock settle the ca
   for(const g of [assisted,raw]){
     for(let i=0;i<30;i++)handling.move(g,t,gas,1/60);
   }
-  assert.ok(raw.slip>assisted.slip&&raw.turn>assisted.turn&&raw.scrub>.6);
+  assert.ok(assisted.slip<.04&&raw.slip>assisted.slip&&raw.turn>assisted.turn&&raw.scrub>.6);
   assert.ok(raw.skids.length>=2&&raw.skids[0].x<raw.skids[1].x);
   assert.equal(assisted.skids.length,0);
   raw.wheelInput=-.35;

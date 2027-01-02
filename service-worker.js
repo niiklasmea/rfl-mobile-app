@@ -42,6 +42,7 @@ const APP_FILES = [
   "./telemetry.css",
   "./training.js",
   "./assets/grid-2027.png",
+  "./assets/fernando-alonso.png",
   "./assets/rfl-grid-153.webp",
   "./assets/midnight-153.webp",
   "./assets/circuits/ae-2009-0.webp",

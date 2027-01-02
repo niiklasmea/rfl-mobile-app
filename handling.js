@@ -145,7 +145,7 @@ const Handling=(()=>{
       const last=g.contacts[i];
       if(last){
         const dist=Math.hypot(s-last.s,x-last.x);
-        if(dist<.62)continue;
+        if(dist<(front?.24:.62))continue;
         if(dist<3.2){
           g.skids.push({born:g.s,s:last.s,x:last.x,toS:s,toX:x,width:(front?.2:.29)*(.64+.36*g.scrub)});
           if(g.skids.length>960)g.skids.shift();
@@ -211,10 +211,10 @@ const Handling=(()=>{
     const reserve=sqrt(max(.09,.94-(.56*lateral/max(1,rear))**2));
     const traction=rear*reserve;
     const excess=clamp((demand-traction)/max(6,traction)*min(1,36/max(1,speed)),0,1);
-    // Allow some rear slip before torque reduction, especially on corner exits.
-    g.tcActive=g.tc&&excess>.065;
-    const spin=g.tc?min(excess,.024+excess*(.06+.045*min(1,lateral/15))):excess;
-    g.slip=approach(g.slip,spin,dt*(spin>g.slip?22:9));
+    // Cut torque early and leave more lateral grip on corner exits.
+    g.tcActive=g.tc&&excess>.025;
+    const spin=g.tc?min(excess,.008+excess*(.022+.009*min(1,lateral/15))):excess;
+    g.slip=approach(g.slip,spin,dt*(spin>g.slip?22:g.tc?18:9));
     const revTarget=g.missed>0?14700:14700*rev+6000*g.slip;
     g.rpm=approach(g.rpm,clamp(revTarget,3800+g.throttle*1300,15000),dt*16);
     const limit=min(front/bias,rear/(1-bias),(17+.0044*v2)*compound*(1-.18*g.water-.20*g.wear));
@@ -222,14 +222,14 @@ const Handling=(()=>{
     // pressure. Restart the cycle on a new brake application, not on camera frames.
     const overload=braking/limit-1;
     g.absActive=g.abs&&speed>3&&overload>.015;
-    const hard=g.absActive&&brake&&g.pressure>.68&&overload>.36;
+    const hard=g.absActive&&brake&&g.pressure>.94&&overload>1.22;
     const pulse=hard?(g.absCycle||0):0;
-    const lockTicks=clamp(Math.round(3+2*(overload-1.5)),3,6);
-    g.absCycle=hard?(pulse+dt*tickRate)%20:0;
+    const lockTicks=overload>1.85?3:2;
+    g.absCycle=hard?(pulse+dt*tickRate)%47:0;
     g.lock=g.abs?hard&&pulse<lockTicks:speed>3&&overload>.03;
-    const absSlip=g.absActive&&!g.lock?clamp(overload*.09,0,.09):0;
+    const absSlip=g.absActive&&!g.lock?clamp(overload*.055,0,.06):0;
     const slowing=min(braking,limit)*(g.lock?.64:g.absActive?.93-absSlip*.2+.026*sin(g.elapsed*80):1);
-    const force=min(demand,traction)*(g.tcActive?.89:1-.29*g.slip);
+    const force=min(demand,traction)*(g.tcActive?.89-.13*min(1,lateral/15):1-.29*g.slip);
     const drag=.52+.00113*v2+(grass?speed*.125+.0033*v2:0)+.036*speed*(g.damage.left+g.damage.right);
     const engineBrake=drive*(1-g.throttle)*(1-g.pressure)*min(3,rev*2.7,speed*.3);
     const tyreDrag=min(speed*.22,lateral*abs(sin(g.sideSlip))*.66);

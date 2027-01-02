@@ -53,6 +53,8 @@ button,input,textarea,select{font-family:inherit}
 .seat{border-top:1px solid var(--line);font-size:17px;letter-spacing:-.02em}
 .headshot{position:relative;overflow:hidden;flex:none;width:70px;aspect-ratio:1;border-radius:16px;background:var(--panel2)}
 .headshot img{max-width:none;position:absolute;height:auto;pointer-events:none}
+.headshot[data-portrait="alonso"] img{width:152%;left:-22%;top:1%}
+.headshot[data-portrait="alonso"]{--portrait-crop:polygon(0 19%,20% 19%,20% 0,71% 0,71% 19%,100% 19%,100% 100%,0 100%)}
 /* Masks follow the portrait x-coordinate in the poster, independent of the league driver. */
 .headshot[data-portrait]{background:#f4f4f4}
 .headshot .portrait-window{position:absolute;inset:0;clip-path:var(--portrait-crop,none)}

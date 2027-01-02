@@ -22,13 +22,13 @@ const Racing = (() => {
     ['Ferrari','#ff3548','#ffed70',['Benny Apfelmus',2480,68,279],['Marco Reimi',3082,68,279]],
     ['Red Bull Racing','#495ede','#ffcb21',['Nox Fischer',717,490,205],['Beno Witch',1318,490,205]],
     ['Mercedes','#45dfcd','#202731',['Firebird',2724,504,203],['Shadybug',3323,504,203]],
-    ['Aston Martin','#159a82','#d6f75a',['TJ Rossi',471,847,204],['TBC',1068,819,232]],
-    ['Alpine','#448afa','#ffafdc',['Oli Snipz',2980,854,207],['GumbosGoat',3579,854,207]],
-    ['Haas','#ebebef','#df1934',['Eric Schieber',545,1213,208],['Leon Ringler',1145,1213,208]],
-    ['Racing Bulls','#6254ff','#f4f4ff',['Frozenight',2903,1204,203],['Bone Janni',3500,1204,203]],
+    ['Aston Martin','#159a82','#d6f75a',['TJ Rossi',471,847,204],['Andreas Blake','alonso']],
+    ['Alpine','#448afa','#ffafdc',['Oli Snipz',2980,854,207],['GumbusGoat',3579,854,207]],
+    ['Haas','#ebebef','#df1934',['Eric Schieber',545,1213,208],['Leon Tringler',1145,1213,208]],
+    ['Racing Bulls','#6254ff','#f4f4ff',['Frozennight',2903,1204,203],['Bone Janni',3500,1204,203]],
     ['Williams','#258aff','#142972',['Rico Silva',622,1552,231],['OG Manu',1223,1552,231]],
     ['Audi','#ff4e28','#ced5de',['Linus Ninja',2823,1580,203],['Marc Schnell',3421,1580,203]],
-    ['Cadillac','#9a9daf','#161827',['Jamie Funk',1718,1730,249],['Kai Mohr',2320,1730,249]]
+    ['Cadillac','#9a9daf','#161827',['TBC',1068,819,232],['TBC',1068,819,232]]
   ];
   return {schedule,status,units,teams,pad};
 })();

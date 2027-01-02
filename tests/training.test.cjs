@@ -47,7 +47,7 @@ test('grid has 22 seats and same teams as practice selection',()=>{
   assert.ok(fs.existsSync(require.resolve('../assets/fernando-alonso.png')));
   assert.equal(seats('Haas')[1][0],'Leon Tringler');
   assert.equal(seats('Alpine')[1][0],'GumbusGoat');
-  assert.equal(seats('Racing Bulls')[0][0],'Frozennight');
+  assert.equal(seats('Racing Bulls')[0][0],'Night Frozen');
   assert.equal(names.filter(n=>n==='TBC').length,1);
 });
 

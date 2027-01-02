@@ -25,7 +25,7 @@ const Racing = (() => {
     ['Aston Martin','#159a82','#d6f75a',['TJ Rossi',471,847,204],['Andreas Blake','alonso']],
     ['Alpine','#448afa','#ffafdc',['Oli Snipz',2980,854,207],['GumbusGoat',3579,854,207]],
     ['Haas','#ebebef','#df1934',['Eric Schieber',545,1213,208],['Leon Tringler',1145,1213,208]],
-    ['Racing Bulls','#6254ff','#f4f4ff',['Frozennight',2903,1204,203],['Bone Janni',3500,1204,203]],
+    ['Racing Bulls','#6254ff','#f4f4ff',['Night Frozen',2903,1204,203],['Bone Janni',3500,1204,203]],
     ['Williams','#258aff','#142972',['Rico Silva',622,1552,231],['OG Manu',1223,1552,231]],
     ['Audi','#ff4e28','#ced5de',['Linus Ninja',2823,1580,203],['Marc Schnell',3421,1580,203]],
     ['Cadillac','#9a9daf','#161827',['Larry Harz',1718,1730,249],['TBC',1068,819,232]]

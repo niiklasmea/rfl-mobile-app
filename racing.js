@@ -28,7 +28,7 @@ const Racing = (() => {
     ['Racing Bulls','#6254ff','#f4f4ff',['Frozennight',2903,1204,203],['Bone Janni',3500,1204,203]],
     ['Williams','#258aff','#142972',['Rico Silva',622,1552,231],['OG Manu',1223,1552,231]],
     ['Audi','#ff4e28','#ced5de',['Linus Ninja',2823,1580,203],['Marc Schnell',3421,1580,203]],
-    ['Cadillac','#9a9daf','#161827',['TBC',1068,819,232],['TBC',1068,819,232]]
+    ['Cadillac','#9a9daf','#161827',['Larry Harz',1718,1730,249],['TBC',1068,819,232]]
   ];
   return {schedule,status,units,teams,pad};
 })();

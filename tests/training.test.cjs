@@ -37,18 +37,18 @@ test('grid has 22 seats and same teams as practice selection',()=>{
   assert.equal(teams.length,11);
   const names=teams.flatMap(t=>t.slice(3).map(d=>d[0]));
   assert.equal(names.length,22);
-  assert.equal(new Set(names.filter(n=>n!=='TBC')).size,20);
+  assert.equal(new Set(names.filter(n=>n!=='TBC')).size,21);
   const seats=team=>teams.find(t=>t[0]===team).slice(3).map(([name,x])=>[name,x]);
   assert.deepEqual(seats('Ferrari'),[['Benny Apfelmus',2480],['Marco Reimi',3082]]);
   assert.deepEqual(seats('Red Bull Racing'),[['Nox Fischer',717],['Beno Witch',1318]]);
   assert.deepEqual(seats('Audi'),[['Linus Ninja',2823],['Marc Schnell',3421]]);
-  assert.deepEqual(seats('Cadillac'),[['TBC',1068],['TBC',1068]]);
+  assert.deepEqual(seats('Cadillac'),[['Larry Harz',1718],['TBC',1068]]);
   assert.deepEqual(seats('Aston Martin'),[['TJ Rossi',471],['Andreas Blake','alonso']]);
   assert.ok(fs.existsSync(require.resolve('../assets/fernando-alonso.png')));
   assert.equal(seats('Haas')[1][0],'Leon Tringler');
   assert.equal(seats('Alpine')[1][0],'GumbusGoat');
   assert.equal(seats('Racing Bulls')[0][0],'Frozennight');
-  assert.equal(names.filter(n=>n==='TBC').length,2);
+  assert.equal(names.filter(n=>n==='TBC').length,1);
 });
 
 
